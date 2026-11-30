@@ -8,3 +8,6 @@ node_modules/
 *.jks
 *.keystore
 key.properties
+
+# GIF capture frames (tools/capture/gif.js)
+tools/capture/.frames/

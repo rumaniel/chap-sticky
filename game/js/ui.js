@@ -23,12 +23,13 @@ window.ST = window.ST || {};
    * 로고는 흰 테 → 잉크 테 + 아래로 밀린 잉크(두께) → 색 그라디언트 순으로 쌓는다.
    * CSS text-stroke 로는 이 겹을 못 만들고, 웹폰트 없이 "로고"로 보이게 하는 유일한 길이다. */
   let logoCache = null; // { lang, cv } — 굵은 글자 테를 열 겹 긋는 건 언어당 한 번이면 된다
-  function logoLayer() {
-    if (logoCache && logoCache.lang === ST.I18N.lang) return logoCache.cv;
+  function logoLayer(density) {
+    const d = density || 2; // 타이틀은 2배. 커버처럼 더 크게 쓰는 곳은 직접 밀도를 준다 (캐시 안 함)
+    if (d === 2 && logoCache && logoCache.lang === ST.I18N.lang) return logoCache.cv;
     const cv = document.createElement('canvas');
-    cv.width = 800; cv.height = 460;
-    drawLogo(cv.getContext('2d'));
-    logoCache = { lang: ST.I18N.lang, cv };
+    cv.width = 400 * d; cv.height = 230 * d;
+    drawLogo(cv.getContext('2d'), d);
+    if (d === 2) logoCache = { lang: ST.I18N.lang, cv };
     return cv;
   }
 
@@ -54,9 +55,9 @@ window.ST = window.ST || {};
     ctx.restore();
   }
 
-  function drawLogo(ctx) {
+  function drawLogo(ctx, d) {
     const A = ST.Art, C = A.C;
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
     const lines = t('logo').split('<br>');
     const fills = [[C.yellowHi, C.yellow, '#ff9a3c'], ['#e6ffb0', C.green, '#3fae2e']];
     ctx.save();

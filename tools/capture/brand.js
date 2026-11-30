@@ -1,7 +1,7 @@
-/* 앱 아이콘 소스 2장 + Play 피처 그래픽.
+/* 앱 아이콘 소스 2장 + Play 피처 그래픽 + itch 커버.
  *
  * scenes.js 와 같은 방식: 게임 페이지(localhost:8123)에서 실행하고 save_server.py(8124)
- * 가 받는다. icon*.png 는 assets/ 로, play_* 는 marketing/googleplay/ 로 간다.
+ * 가 받는다. icon*.png 는 assets/ 로, play_* · itch_* 는 marketing/ 의 각 폴더로 간다.
  * 그 뒤 `python tools/gen_android_assets.py` (밀도 세트) 와 `python tools/gen_play_assets.py`
  * (512 아이콘, 피처 알파 제거) 를 돌린다.
  *
@@ -94,6 +94,24 @@
     toy(c, 'octo', 600, 408, 54, -0.25, 'happy');
     toy(c, 'man', 778, 252, 150, 0.1);
     await save(cv, 'play_feature_1024x500.png');
+  }
+
+  // 4) itch 커버 1260×1000 (itch 가 630×500, 목록에서는 315×250 으로 줄여 보여준다)
+  {
+    const cv = canvas(1260, 1000), c = cv.getContext('2d');
+    sunburst(c, 1260, 1000, 630, 600, 700);
+    c.drawImage(ST.UI.logoLayer(3), 110, 6, 1040, 598);
+    const tag = ST.I18N.t('tagline');
+    c.font = A.font(36);
+    const tw = c.measureText(tag).width + 72;
+    A.pill(c, 630 - tw / 2, 588, tw, 66, { fill: C.cream, lip: 7, lw: 4 });
+    A.text(c, tag, 630, 635, { size: 36, fill: C.ink, ink: null });
+    [[150, 110, 26], [1120, 150, 22], [1150, 470, 18], [110, 430, 18]].forEach(([x, y, s]) => A.icon(c, 'star', x, y, s));
+    shadow(c, 630, 975, 420, 20);
+    toy(c, 'octo', 285, 838, 98, -0.2, 'happy');
+    toy(c, 'star', 985, 832, 106, 0.22, 'happy');
+    toy(c, 'man', 636, 812, 150, 0.06);
+    await save(cv, 'itch_cover.png');
   }
 
   window.__brandLog = log;

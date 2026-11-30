@@ -6,8 +6,8 @@
 
 | 파일 | 용도 | 비고 |
 |---|---|---|
-| `itch_cover.png` | Cover image | 1260×1000 → itch가 630×500로 축소 표시 |
-| `itch_play.gif` | 스크린샷 슬롯 1번 (움직이는 플레이) | 430KB, 4초 루프 |
+| `itch_cover.png` | Cover image | 1260×1000 → itch가 630×500로 축소 표시. `tools/capture/brand.js` |
+| `itch_play.gif` | 스크린샷 슬롯 1번 (움직이는 플레이) | 360×600, 606KB, 4.8초 루프 (조준 → 던지기 → 크롤, 붙은 뒤는 2배속). `tools/capture/gif.js` → `make_gif.py` |
 | `itch_s1_aim.png` | 스크린샷: 조준 (궤적+게이지) | |
 | `itch_s3_curve.png` | 스크린샷: 커브볼 모드 | |
 | `itch_s2_crawl.png` | 스크린샷: 크롤 버티기 | |
@@ -15,6 +15,17 @@
 | `itch_s5_glass.png` | 스크린샷: 유리창 맵 | |
 
 순서 추천: GIF → s1 → s3 → s2 → s4 → s5 (움직임 먼저, 조작→모드 순).
+
+다시 만들기 (전부 게임 렌더러로 찍는다 — 절차는 `marketing/googleplay/README.md` §3 과 같다):
+
+```bash
+python tools/capture/save_server.py          # PNG 수신 (8124)
+# 게임을 localhost:8123 으로 띄운 뒤 페이지 콘솔에서 실행:
+#   tools/capture/brand.js   → 커버 (+ 앱 아이콘 소스, Play 피처)
+#   tools/capture/scenes.js  → 스크린샷 5장
+#   tools/capture/gif.js     → GIF 프레임 (tools/capture/.frames/, 커밋 안 함)
+python tools/capture/make_gif.py             # 프레임 → itch_play.gif
+```
 
 ## 2. 설명 텍스트 (Details → Description에 붙여넣기)
 
