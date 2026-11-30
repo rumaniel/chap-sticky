@@ -1,4 +1,4 @@
-/* 앱 아이콘 소스 2장 + 언어별 스토어 그림(Play 피처, itch 커버·배너) + itch 배경 타일.
+/* 앱 아이콘 소스 2장 + 언어별 스토어 그림(Play 피처, itch 커버·배너, YouTube 섬네일) + itch 배경 타일.
  *
  * scenes.js 와 같은 방식: 게임 페이지(localhost:8123)에서 실행하고 save_server.py(8124)
  * 가 받는다. icon*.png 는 assets/ 로, play_* · itch_* 는 marketing/ 의 각 폴더로 간다.
@@ -167,6 +167,35 @@
       toy(c, 'octo', 1180, 300, 78, -0.25, 'happy');
       toy(c, 'man', 1440, 306, 186, 0.1);
       await save(cv, 'itch_banner.png', lang);
+    }
+
+    // YouTube 섬네일 1280×720 (일반 영상·검색 결과). 오른쪽 아래는 재생 시간 딱지가 덮으므로 비운다.
+    // 목록에서는 손톱만 하게 줄어든다 — 찐득이를 화면 밖으로 넘칠 만큼 키우고 글자는 로고뿐이다
+    {
+      const cv = canvas(1280, 720), c = cv.getContext('2d');
+      sunburst(c, 1280, 720, 930, 350, 620);
+      c.drawImage(ST.UI.logoLayer(3), 6, 70, 760, 437);
+      tagline(c, 386, 520, 34);
+      [[70, 70, 24], [690, 60, 20], [740, 470, 18], [60, 640, 18], [1215, 70, 20]].forEach(([x, y, s]) => A.icon(c, 'star', x, y, s));
+      shadow(c, 940, 668, 250, 20);
+      toy(c, 'octo', 700, 620, 62, -0.25, 'happy');
+      toy(c, 'star', 1180, 190, 66, 0.3, 'happy');
+      toy(c, 'man', 946, 356, 236, 0.1);
+      await save(cv, 'yt_thumb_1280x720.png', lang);
+    }
+
+    // 세로 섬네일 1080×1920 (Shorts 로 올릴 때). 위아래 15% 는 앱 UI 가 덮으므로 가운데에 모은다
+    {
+      const cv = canvas(1080, 1920), c = cv.getContext('2d');
+      sunburst(c, 1080, 1920, 540, 1160, 900);
+      c.drawImage(ST.UI.logoLayer(3), 20, 300, 1040, 598);
+      tagline(c, 540, 884, 40);
+      [[120, 380, 28], [960, 420, 24], [110, 1000, 22], [980, 1040, 22], [150, 1560, 20], [940, 1600, 24]].forEach(([x, y, s]) => A.icon(c, 'star', x, y, s));
+      shadow(c, 540, 1610, 330, 26);
+      toy(c, 'octo', 190, 1500, 84, -0.25, 'happy');
+      toy(c, 'star', 900, 1490, 90, 0.25, 'happy');
+      toy(c, 'man', 548, 1280, 290, 0.06);
+      await save(cv, 'yt_thumb_1080x1920.png', lang);
     }
   }
   ST.I18N.setLang(lang0);
