@@ -12,7 +12,7 @@
                  { method: 'POST', body: canvas.toDataURL('image/png') })
 
 저장 위치는 name 의 접두어로 정한다 — itch_* → marketing/itchio, play_* →
-marketing/googleplay (둘 다 &lang=en|ko 를 붙이면 그 언어 폴더로), icon.png · icon-foreground.png → assets, frame_* → tools/capture/.frames,
+marketing/googleplay (둘 다 &lang=en|ko 를 붙이면 그 언어 폴더로), yt_* → marketing/trailer/<lang>, icon.png · icon-foreground.png → assets, frame_* → tools/capture/.frames,
 그 외 → docs/shots. 경로 구분자·상위 이동은 거부한다.
 """
 import base64
@@ -41,6 +41,8 @@ def target_dir(name, lang=''):
         return os.path.join(ROOT, 'marketing', 'itchio', lang)
     if name.startswith('play_'):
         return os.path.join(ROOT, 'marketing', 'googleplay', lang)
+    if name.startswith('yt_'):  # YouTube 섬네일 — 트레일러 옆에 둔다
+        return os.path.join(ROOT, 'marketing', 'trailer', lang or 'en')
     if name.startswith('frame_'):  # GIF 프레임 (make_gif.py 가 묶는다, 커밋 안 함)
         return os.path.join(ROOT, 'tools', 'capture', '.frames')
     if name.startswith('tframe_') or name == 'trailer.wav':  # 트레일러 재료 (make_trailer.py)

@@ -66,3 +66,9 @@ python tools/capture/make_trailer.py en b    # 파일 이름에 꼬리표 (_b) �
 - **Google Play**: 스토어 등록정보의 미리보기 동영상 칸에 YouTube URL. 세로 영상을 지원한다
 - **itch**: Edit game 의 Trailer 칸에 YouTube URL. 세로 영상이 페이지에서 어떻게 보이는지는
   확인하지 못했다
+
+## YouTube 섬네일
+
+`<lang>/yt_thumb_1280x720.png` (일반 영상용 16:9) 과 `<lang>/yt_thumb_1080x1920.png` (세로, Shorts 용).
+영상과 달리 **커밋한다**. `tools/capture/brand.js` 가 스토어 그림과 함께 찍는다 (같은 로고·찐득이·햇살).
+YouTube 제한은 2MB 이하, 16:9 는 1280×720 권장이다.
