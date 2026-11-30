@@ -19,19 +19,69 @@ window.ST = window.ST || {};
     if (id === 'scr-title') startTitleAnim(); else stopTitleAnim();
   }
 
+  /* 타이틀 아트 — 로고 글자와 찐득이를 한 캔버스에 그린다 (논리 400×330, 2배 밀도).
+   * 로고는 흰 테 → 잉크 테 + 아래로 밀린 잉크(두께) → 색 그라디언트 순으로 쌓는다.
+   * CSS text-stroke 로는 이 겹을 못 만들고, 웹폰트 없이 "로고"로 보이게 하는 유일한 길이다. */
+  function drawTitle(ctx, tt) {
+    const A = ST.Art, C = A.C;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, 400, 330);
+    const lines = t('logo').split('<br>');
+    const fills = [[C.yellowHi, C.yellow, '#ff9a3c'], ['#e6ffb0', C.green, '#3fae2e']];
+    ctx.save();
+    ctx.translate(200, 108);
+    ctx.rotate(-0.055);
+    ctx.lineJoin = 'round';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const rows = lines.map((s, i) => {
+      let size = i === 0 && lines.length > 1 ? 74 : 86;
+      ctx.font = A.font(size);
+      const w = ctx.measureText(s).width;
+      if (w > 330) size = Math.floor((size * 330) / w);
+      return { s, size, y: lines.length > 1 ? (i === 0 ? -22 : 62) : 30 };
+    });
+    const pass = (fn) => rows.forEach((r, i) => { ctx.font = A.font(r.size); fn(r, i); });
+    pass((r) => {                                              // 흰 테
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = r.size * 0.36;
+      ctx.strokeText(r.s, 0, r.y); ctx.strokeText(r.s, 0, r.y + 7);
+    });
+    pass((r) => {                                              // 잉크 테 + 두께
+      ctx.strokeStyle = C.ink; ctx.lineWidth = r.size * 0.22;
+      ctx.strokeText(r.s, 0, r.y + 7); ctx.strokeText(r.s, 0, r.y);
+    });
+    pass((r, i) => {                                           // 색
+      const f = fills[lines.length > 1 ? i % 2 : 1];
+      const g = ctx.createLinearGradient(0, r.y - r.size * 0.8, 0, r.y + r.size * 0.08);
+      g.addColorStop(0, f[0]); g.addColorStop(0.5, f[1]); g.addColorStop(1, f[2]);
+      ctx.fillStyle = g;
+      ctx.fillText(r.s, 0, r.y);
+    });
+    ctx.restore();
+    // 반짝이 (제자리에서 숨쉬듯 커졌다 작아진다)
+    [[52, 52, 11, 0], [352, 78, 9, 1.7], [334, 178, 7, 3.1], [60, 170, 7, 4.4]].forEach(([x, y, s, ph]) => {
+      A.icon(ctx, 'star', x, y, s * (1 + 0.18 * Math.sin(tt * 3 + ph)));
+    });
+    A.text(ctx, t('logoSub'), 200, 212, { size: 15, fill: '#fff' });
+    // 찐득이
+    const bob = Math.sin(tt * 2) * 5;
+    ctx.fillStyle = 'rgba(24,84,140,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(200, 322, 46 - bob * 0.8, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(200, 268 + bob);
+    ctx.rotate(Math.sin(tt * 1.3) * 0.12);
+    ST.Shapes.get('man').draw(ctx, 44, { wob: 0.5, t: tt, mood: 'excited' });
+    ctx.restore();
+  }
+
   function startTitleAnim() {
-    const cv = $('titleToy');
-    const ctx = cv.getContext('2d');
+    const ctx = $('titleArt').getContext('2d');
     const t0 = performance.now();
     cancelAnimationFrame(titleAnim);
     (function loop() {
-      const tt = (performance.now() - t0) / 1000;
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.save();
-      ctx.translate(cv.width / 2, cv.height / 2 + Math.sin(tt * 2) * 5);
-      ctx.rotate(Math.sin(tt * 1.3) * 0.12);
-      ST.Shapes.get('man').draw(ctx, 46, { wob: 0.5, t: tt, mood: 'happy' });
-      ctx.restore();
+      drawTitle(ctx, (performance.now() - t0) / 1000);
       titleAnim = requestAnimationFrame(loop);
     })();
   }
@@ -54,11 +104,18 @@ window.ST = window.ST || {};
         const el = document.createElement('div');
         el.className = 'card' + (locked ? ' lock' : '') + (ST.sel[kind] === d.id ? ' sel' : '');
         const cv = document.createElement('canvas');
-        cv.width = 72; cv.height = 72;
+        cv.width = 144; cv.height = 144; // CSS 72px 의 2배
+        cv.className = kind === 'shape' ? 'pv-shape' : 'pv-map';
         el.appendChild(cv);
         const nm = document.createElement('div');
         nm.className = 'nm';
-        nm.textContent = (locked ? '🔒 ' : '') + t(kindKey + d.id + '.name');
+        if (locked) {
+          const ic = document.createElement('span');
+          ic.className = 'ic';
+          ic.innerHTML = ST.Art.svg('lock');
+          nm.appendChild(ic);
+        }
+        nm.appendChild(document.createTextNode(t(kindKey + d.id + '.name')));
         el.appendChild(nm);
         const ds = document.createElement('div');
         ds.className = 'desc';
@@ -144,7 +201,8 @@ window.ST = window.ST || {};
       } else {
         const ranked = session.players.slice().sort((a, b) => b.total - a.total);
         $('resTitle').textContent = t('res.party');
-        $('resScore').textContent = '👑 ' + ranked[0].name;
+        $('resScore').innerHTML = '<span class="ic">' + ST.Art.svg('crown') + '</span>';
+        $('resScore').appendChild(document.createTextNode(ranked[0].name));
         $('resSub').textContent = t('res.winnerSub', ranked[0].total.toLocaleString());
         let html = '<table class="rtable"><tr><th>' + t('th.rank') + '</th><th>' + t('th.name') + '</th><th>' + t('th.score') + '</th><th>' + t('th.bestHold') + '</th></tr>';
         ranked.forEach((p, i) => {
@@ -205,6 +263,8 @@ window.ST = window.ST || {};
       ST.I18N.applyDOM();
       updateSimToggle();
       updateLangBtn();
+      document.querySelectorAll('[data-ic]').forEach((el) => { el.innerHTML = ST.Art.svg(el.dataset.ic); });
+      $('sndToggle').innerHTML = ST.Art.svg('soundOn');
 
       const wire = (id, fn) => $(id).addEventListener('click', () => { ST.Audio.unlock(); ST.Audio.play('ui'); fn(); });
 
@@ -248,7 +308,7 @@ window.ST = window.ST || {};
 
       $('sndToggle').addEventListener('click', () => {
         const m = ST.Audio.toggleMute();
-        $('sndToggle').textContent = m ? '🔇' : '🔊';
+        $('sndToggle').innerHTML = ST.Art.svg(m ? 'soundOff' : 'soundOn');
       });
 
       window.addEventListener('pointerdown', () => ST.Audio.unlock(), { once: true });
