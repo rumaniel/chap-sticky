@@ -12,7 +12,7 @@
                  { method: 'POST', body: canvas.toDataURL('image/png') })
 
 저장 위치는 name 의 접두어로 정한다 — itch_* → marketing/itchio, play_* →
-marketing/googleplay, icon.png · icon-foreground.png → assets, frame_* → tools/capture/.frames,
+marketing/googleplay (둘 다 &lang=en|ko 를 붙이면 그 언어 폴더로), icon.png · icon-foreground.png → assets, frame_* → tools/capture/.frames,
 그 외 → docs/shots. 경로 구분자·상위 이동은 거부한다.
 """
 import base64
@@ -25,11 +25,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PORT = 8124
 
 
-def target_dir(name):
+LANGS = ('en', 'ko')
+
+
+def target_dir(name, lang=''):
+    # 글자가 들어가는 스토어 컷은 언어별 폴더로 간다 (lang 을 안 주면 폴더 루트 = 언어 무관)
     if name.startswith('itch_'):
-        return os.path.join(ROOT, 'marketing', 'itchio')
+        return os.path.join(ROOT, 'marketing', 'itchio', lang)
     if name.startswith('play_'):
-        return os.path.join(ROOT, 'marketing', 'googleplay')
+        return os.path.join(ROOT, 'marketing', 'googleplay', lang)
     if name.startswith('frame_'):  # GIF 프레임 (make_gif.py 가 묶는다, 커밋 안 함)
         return os.path.join(ROOT, 'tools', 'capture', '.frames')
     if name in ('icon.png', 'icon-foreground.png'):
@@ -51,6 +55,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         q = parse_qs(urlparse(self.path).query)
         name = (q.get('name') or [''])[0]
+        lang = (q.get('lang') or [''])[0]
+        if lang not in LANGS + ('',):
+            name = ''
         if not name or '/' in name or '\\' in name or '..' in name or not name.endswith('.png'):
             self.send_response(400)
             self._cors()
@@ -66,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(b'expect data:image/png;base64')
             return
         data = base64.b64decode(body.split(',', 1)[1])
-        d = target_dir(name)
+        d = target_dir(name, lang)
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, name)
         with open(path, 'wb') as f:
