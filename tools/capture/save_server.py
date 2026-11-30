@@ -12,7 +12,7 @@
                  { method: 'POST', body: canvas.toDataURL('image/png') })
 
 저장 위치는 name 의 접두어로 정한다 — itch_* → marketing/itchio, play_* →
-marketing/googleplay, 그 외 → docs/shots. 경로 구분자·상위 이동은 거부한다.
+marketing/googleplay, icon.png · icon-foreground.png → assets, 그 외 → docs/shots. 경로 구분자·상위 이동은 거부한다.
 """
 import base64
 import os
@@ -29,6 +29,8 @@ def target_dir(name):
         return os.path.join(ROOT, 'marketing', 'itchio')
     if name.startswith('play_'):
         return os.path.join(ROOT, 'marketing', 'googleplay')
+    if name in ('icon.png', 'icon-foreground.png'):
+        return os.path.join(ROOT, 'assets')
     return os.path.join(ROOT, 'docs', 'shots')
 
 

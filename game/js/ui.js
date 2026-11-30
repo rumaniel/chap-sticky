@@ -333,5 +333,6 @@ window.ST = window.ST || {};
     },
   };
 
+  UI.logoLayer = logoLayer; // 피처 그래픽이 같은 로고를 쓴다 (tools/capture/brand.js)
   ST.UI = UI;
 })();
