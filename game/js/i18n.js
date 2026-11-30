@@ -57,6 +57,8 @@ window.ST = window.ST || {};
       'board.empty': '아직 기록이 없다.<br>연습 모드에서 기록을 남겨보자!',
 
       'btn.ach': '업적',
+      'btn.pgs.ach': 'Play 게임즈',
+      'btn.pgs.board': '전체 순위',
       'ach.title': '업적',
       'ach.count': '{0} / {1} 달성',
       'ach.toast': '업적 달성',
@@ -155,6 +157,8 @@ window.ST = window.ST || {};
       'board.empty': 'No records yet.<br>Set one in Practice mode!',
 
       'btn.ach': 'Awards',
+      'btn.pgs.ach': 'Play Games',
+      'btn.pgs.board': 'Global Ranks',
       'ach.title': 'Achievements',
       'ach.count': '{0} / {1} unlocked',
       'ach.toast': 'Achievement unlocked',

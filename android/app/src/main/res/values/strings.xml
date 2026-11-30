@@ -4,4 +4,7 @@
     <string name="title_activity_main">찹! 찐득이</string>
     <string name="package_name">com.mangru.chapsticky</string>
     <string name="custom_url_scheme">com.mangru.chapsticky</string>
+    <!-- Play 게임즈 서비스 게임 ID (Play Console > Play 게임즈 서비스 > 구성 의 숫자).
+         비워 두면 Play 게임즈 연동 전체가 꺼진다 (PlayGamesPlugin.enabled). -->
+    <string name="game_services_project_id" translatable="false"></string>
 </resources>

@@ -6,7 +6,9 @@ window.ST = window.ST || {};
   const HOLD_RATE = 15; // 초당 기본 점수
 
   // 업적용 통계. 판정은 achievements.js 가 하고 여기서는 저장만 한다
-  const STATS0 = () => ({ sticks: 0, curves: 0, perfects: 0, bestHold: 0, spotsBest: 0, mapsDone: [], party8: false, unlocked: [] });
+  // lbScore · lbHold 는 전역 순위표에 낼 기록이다 (연습 모드만 — 파티가 섞이는 bestHold 와 다르다)
+  const STATS0 = () => ({ sticks: 0, curves: 0, perfects: 0, bestHold: 0, spotsBest: 0, mapsDone: [], party8: false, unlocked: [],
+                          lbScore: 0, lbHold: 0 });
 
   let store = { board: [], earned: 0, muted: false, stats: STATS0() };
   try {
