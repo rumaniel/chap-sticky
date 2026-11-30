@@ -713,6 +713,8 @@ window.ST = window.ST || {};
         holdTime: this.ts.holdTime || 0,
         impact: this.impactPos,
         stuck: !!wasStuck,
+        // 업적 판정용 (modes.js 가 Achievements.recordThrow 로 넘긴다)
+        curve: !!this.ts.curve, perfect: !!this.ts.perfect, spots: this.ts.spotsHit.size,
       };
     },
 
@@ -1222,6 +1224,7 @@ window.ST = window.ST || {};
     ST.Input.init(canvas);
     Game.bindInput();
     Game.setup('man', 'room'); // 타이틀 뒤 배경 씬
+    ST.Achievements.sync();    // 업적이 생기기 전 세이브가 이미 넘긴 조건을 조용히 정산
     ST.UI.init();
     requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
   }

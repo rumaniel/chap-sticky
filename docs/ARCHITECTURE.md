@@ -1,6 +1,6 @@
 # 찹! 찐득이 — 코드 구조 & 데이터 구조
 
-리뷰 가이드. 전체 약 2,900줄, 순수 JS 12모듈, 빌드 과정 없음(클래식 `<script>`, `window.ST` 네임스페이스).
+리뷰 가이드. 전체 약 2,900줄, 순수 JS 13모듈, 빌드 과정 없음(클래식 `<script>`, `window.ST` 네임스페이스).
 
 ## 1. 모듈 지도 (로드 순서 = index.html 순서)
 
@@ -11,7 +11,8 @@
 | `shapes.js` | 모형 정의+드로잉 | `Shapes.list/get`, ShapeDef |
 | `materials.js` | 맵/머테리얼 정의+벽 드로잉 | `Materials.list/get`, **`materialAt(map,x,y)`** |
 | `audio.js` | WebAudio 신스 SFX+BGM | `Audio.play(name)`, `unlock()`, `toggleMute()` |
-| `score.js` | 점수 규칙·플로터·리더보드·해금 | `Score.beginThrow/onStick/tickHold/finalize`, `addBoard`, `earned` |
+| `score.js` | 점수 규칙·플로터·리더보드·해금·세이브 | `Score.beginThrow/onStick/tickHold/finalize`, `addBoard`, `earned`, `stats/saveStats` |
+| `achievements.js` | 업적 12개의 판정 (플랫폼 무관, DOM 없음) | `Achievements.recordThrow/recordRound/sync/list`, `onUnlock` — 통계는 `score.js` 의 세이브에 둔다 |
 | `physics.js` | 투영·비행 적분·이펙트 | `Physics.project/unproject/makeThrow/stepFlight`, `FX` |
 | `input.js` | 포인터 통합, 플릭·스핀 제스처 | `Input.enable/disable/tick`, 콜백 `onThrow(flick,spin)` 등 |
 | `sticky.js` | **부착 판정 + 크롤 물리 v2** | `Sticky.resolveImpact/createStuck/update`, `V2` 튜닝 |
@@ -41,6 +42,8 @@
         ↓ 낙하 착지
 [main.js] _endThrow → finalize → Modes.onThrowEnd(res)
 [modes.js] 기록/로테이션 → 다음 턴 | 동시시뮬 | 결과 화면
+        ↓ 던지기마다 / 라운드 끝에
+[achievements.js] recordThrow / recordRound → 새로 달성한 id[] → UI.achToast · 결과 화면 요약
 ```
 
 ## 3. 좌표계 (버그 다발 지점 — 리뷰 포인트)
@@ -103,7 +106,8 @@
   cur, round, markers:[{x,y,color,label}], pending:[deferred stick], done }
 
 // localStorage 'stickytoss_v1'
-{ board: [{name, score, holdTime, shape, map, date}]×10, earned }
+{ board: [{name, score, holdTime, shape, map, date}]×10, earned,
+  stats: { sticks, curves, perfects, bestHold, spotsBest, mapsDone[], party8, unlocked[] } }  // 업적용. 옛 세이브에는 없어 기본값과 병합
 ```
 
 ## 6. 횡단 관심사

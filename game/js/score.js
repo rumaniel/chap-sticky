@@ -5,11 +5,16 @@ window.ST = window.ST || {};
   const KEY = 'stickytoss_v1';
   const HOLD_RATE = 15; // 초당 기본 점수
 
-  let store = { board: [], earned: 0, muted: false };
+  // 업적용 통계. 판정은 achievements.js 가 하고 여기서는 저장만 한다
+  const STATS0 = () => ({ sticks: 0, curves: 0, perfects: 0, bestHold: 0, spotsBest: 0, mapsDone: [], party8: false, unlocked: [] });
+
+  let store = { board: [], earned: 0, muted: false, stats: STATS0() };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) store = Object.assign(store, JSON.parse(raw));
   } catch (e) { /* localStorage 불가(file:// 일부 브라우저) 시 메모리로만 */ }
+  // 업적이 생기기 전 세이브에는 stats 가 없고, 나중에 통계가 늘면 일부 필드만 있다 — 기본값 위에 얹는다
+  store.stats = Object.assign(STATS0(), store.stats);
 
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* 무시 */ }
@@ -62,6 +67,7 @@ window.ST = window.ST || {};
         ts.bonuses.push({ text: ST.I18N.t('float.curve', b), color: '#8ad6ff' });
       }
       if (res.perfect) {
+        ts.perfect = true;
         ts.throwBonus += 200;
         ts.bonuses.push({ text: ST.I18N.t('float.perfect', 200), color: '#ffe27a' });
       }
@@ -138,5 +144,7 @@ window.ST = window.ST || {};
     addEarned(pts) { store.earned += Math.max(0, Math.round(pts)); persist(); },
     earned() { return store.earned; },
     unlocked(def) { return store.earned >= (def.unlock || 0); },
+    stats() { return store.stats; },   // 살아 있는 객체 — 고친 뒤 saveStats()
+    saveStats: persist,
   };
 })();

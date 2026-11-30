@@ -174,6 +174,7 @@ window.ST = window.ST || {};
     'scr-mode': 'scr-title',
     'scr-party': 'scr-mode',
     'scr-board': 'scr-title',
+    'scr-ach': 'scr-title',
     'scr-result': 'scr-title',
   };
   const BACK_WINDOW_MS = 2000;
@@ -196,9 +197,94 @@ window.ST = window.ST || {};
     toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
   }
 
+  // ---------- 업적 ----------
+  /* 누적 점수 업적의 설명에 들어갈 임계값 — 해금 수치와 같은 곳에서 읽는다 */
+  const ACH_NEED = {
+    GLASS: () => ST.Materials.get('glass').unlock, OCTO: () => ST.Shapes.get('octo').unlock,
+    FRIDGE: () => ST.Materials.get('fridge').unlock, STAR: () => ST.Shapes.get('star').unlock,
+  };
+  const achName = (id) => t('ach.' + id + '.name');
+  const achDesc = (id) => t('ach.' + id + '.desc', ACH_NEED[id] ? ACH_NEED[id]().toLocaleString() : '');
+
+  function showAch() {
+    show('scr-ach');
+    const list = ST.Achievements.list();
+    $('achCount').textContent = t('ach.count', list.filter((a) => a.unlocked).length, list.length);
+    const wrap = $('achWrap');
+    wrap.innerHTML = '';
+    list.forEach((a) => {
+      const secret = a.hidden && !a.unlocked;       // 히든은 달성 전까지 이름·조건을 가린다
+      const el = document.createElement('div');
+      el.className = 'ach' + (a.unlocked ? ' on' : '');
+      const ic = document.createElement('span');
+      ic.className = 'ic';
+      ic.innerHTML = ST.Art.svg(a.unlocked ? 'medal' : 'lock');
+      const tx = document.createElement('div');
+      tx.className = 'tx';
+      const nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.textContent = secret ? t('ach.hidden.name') : achName(a.id);
+      const ds = document.createElement('div');
+      ds.className = 'ds';
+      ds.textContent = secret ? t('ach.hidden.desc') : achDesc(a.id) + (a.steps && !a.unlocked ? '  ' + a.value + '/' + a.steps : '');
+      tx.appendChild(nm); tx.appendChild(ds);
+      if (a.steps && !a.unlocked) {
+        const pg = document.createElement('div');
+        pg.className = 'pg';
+        const bar = document.createElement('i');
+        bar.style.width = Math.round((a.value / a.steps) * 100) + '%';
+        pg.appendChild(bar); tx.appendChild(pg);
+      }
+      el.appendChild(ic); el.appendChild(tx);
+      wrap.appendChild(el);
+    });
+  }
+
+  /* 달성 토스트. 한 던지기에 둘 이상이면 차례로 보여준다 */
+  const achQueue = [];
+  let achBusy = false;
+  function achNext() {
+    const id = achQueue.shift();
+    if (!id) { achBusy = false; return; }
+    achBusy = true;
+    const el = $('achToast');
+    el.querySelector('.ic').innerHTML = ST.Art.svg('medal');
+    el.querySelector('.k').textContent = t('ach.toast');
+    el.querySelector('.n').textContent = achName(id);
+    el.classList.add('show');
+    ST.Audio.play('spot');
+    setTimeout(() => { el.classList.remove('show'); setTimeout(achNext, 320); }, 2000);
+  }
+  function achToast(ids) {
+    ids.forEach((id) => achQueue.push(id));
+    if (!achBusy) achNext();
+  }
+
+  /* 결과 화면: 이번 라운드에 달성한 업적을 다시 모아 보여준다 */
+  function fillRoundAch(ids) {
+    const box = $('resAch');
+    box.innerHTML = '';
+    box.classList.toggle('show', ids.length > 0);
+    if (!ids.length) return;
+    const lb = document.createElement('div');
+    lb.className = 'hint';
+    lb.textContent = t('ach.round');
+    const chips = document.createElement('div');
+    chips.className = 'achChips';
+    ids.forEach((id) => {
+      const c = document.createElement('span');
+      c.className = 'achChip';
+      c.innerHTML = '<span class="ic">' + ST.Art.svg('medal') + '</span>';
+      c.appendChild(document.createTextNode(achName(id)));
+      chips.appendChild(c);
+    });
+    box.appendChild(lb); box.appendChild(chips);
+  }
+
   const UI = {
     show,
     toast,
+    achToast,
     showGame() {
       stopTitleAnim();
       $('overlay').classList.remove('show');
@@ -208,6 +294,10 @@ window.ST = window.ST || {};
 
     showResult(session) {
       show('scr-result');
+      // 마지막 던지기의 토스트가 결과 제목을 덮지 않게 거둔다 — 같은 내용을 아래 요약이 보여준다
+      achQueue.length = 0;
+      $('achToast').classList.remove('show');
+      fillRoundAch(session.achieved || []);
       const p0 = session.players[0];
       if (session.mode === 'practice') {
         $('resTitle').textContent = t('res.practice');
@@ -284,6 +374,7 @@ window.ST = window.ST || {};
       updateLangBtn();
       if ($('scr-select').classList.contains('show')) buildCards();
       if ($('scr-board').classList.contains('show')) this.showBoard();
+      if ($('scr-ach').classList.contains('show')) showAch();
     },
 
     init() {
@@ -302,6 +393,8 @@ window.ST = window.ST || {};
       wire('btnStart', () => show('scr-mode'));
       wire('btnBoard', () => this.showBoard());
       wire('btnBoardBack', () => show('scr-title'));
+      wire('btnAch', showAch);
+      wire('btnAchBack', () => show('scr-title'));
       wire('btnModeBack', () => show('scr-title'));
       wire('btnPractice', () => { nextMode = 'practice'; setThrows(5); buildCards(); show('scr-select'); });
       wire('btnParty', () => { show('scr-party'); });

@@ -21,7 +21,7 @@
 
 - 순수 JavaScript + Canvas, 외부 라이브러리·에셋 파일 0개
 - 그래픽 = 코드 드로잉, 사운드 = WebAudio 신스 (저작권 클린)
-- `game/js/`: art(그림 규칙·토큰) / physics(투영·Magnus) / sticky(부착·크롤다운) / shapes(모형+끈적부위) / materials(맵) / modes / ui / score / audio / input / main
+- `game/js/`: art(그림 규칙·토큰) / physics(투영·Magnus) / sticky(부착·크롤다운) / shapes(모형+끈적부위) / materials(맵) / modes / ui / score / achievements(업적 판정) / audio / input / main
 
 ## 배포 · 버저닝
 
