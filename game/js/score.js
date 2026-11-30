@@ -111,14 +111,15 @@ window.ST = window.ST || {};
     },
     drawFloaters(ctx) {
       for (const f of floaters) {
-        ctx.globalAlpha = Math.min(1, f.life * 2);
-        ctx.font = '900 ' + f.size + 'px "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-        ctx.strokeText(f.text, f.x, f.y);
-        ctx.fillStyle = f.color;
-        ctx.fillText(f.text, f.x, f.y);
+        // 잉크 테두리 글자 + 등장 순간 톡 튀는 팝 (0.5 → 1.15 → 1)
+        const k = 1 - f.life;
+        const pop = k < 0.1 ? 0.5 + (k / 0.1) * 0.65 : Math.max(1, 1.15 - (k - 0.1) * 1.5);
+        ctx.globalAlpha = Math.min(1, f.life * 2.5);
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.scale(pop, pop);
+        ST.Art.text(ctx, f.text, 0, 0, { size: f.size, fill: f.color });
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
     },

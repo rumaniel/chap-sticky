@@ -66,6 +66,12 @@ def main():
 
     feat = os.path.join(OUT, 'play_feature_1024x500.png')
     if os.path.exists(feat):
+        # 캔버스가 내보낸 PNG 는 RGBA 다. Play 는 피처 그래픽에 알파를 허용하지 않는다.
+        im = Image.open(feat)
+        if im.size != (1024, 500):
+            sys.exit('피처 그래픽 크기가 1024x500 이 아니다: %s' % (im.size,))
+        if im.mode != 'RGB':
+            im.convert('RGB').save(feat, optimize=True)
         report(feat, '브라우저 렌더 (README §3)')
     else:
         print('play_feature_1024x500.png 없음 — README §3 절차로 렌더해야 한다')

@@ -150,6 +150,7 @@ window.ST = window.ST || {};
           r: (opt.size || 5) * (0.5 + Math.random()),
           color: opt.color || '#c7f77a',
           grav: opt.grav != null ? opt.grav : 500,
+          ink: !!opt.ink, // 젤리 방울만 테두리. 먼지·잔상은 테두리 없이 흩어진다
         });
       }
     },
@@ -172,11 +173,15 @@ window.ST = window.ST || {};
     },
 
     draw(ctx) {
+      ctx.strokeStyle = ST.Art.C.ink;
+      ctx.lineWidth = 2.5;
       for (const p of parts) {
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
+        const r = p.r * p.life;
+        ctx.globalAlpha = Math.min(1, p.life * 1.6);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        if (p.ink && r > 2.2) ctx.stroke(); // 아주 작아지면 테두리가 알갱이를 먹는다
+        ctx.fillStyle = p.color;
         ctx.fill();
       }
       ctx.globalAlpha = 1;

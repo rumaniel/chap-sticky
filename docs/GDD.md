@@ -134,7 +134,7 @@
 의도: **스팟 헌팅** — 자석 3개(+300)가 링보다 크게 벌어준다. 링과 자석이 떨어져 있어 "안정 링이냐 잭팟 자석이냐" 선택. 8개 자석 장식이 ×3 링을 은유(ringStyle.magnets).
 
 ### 2.5 신규 맵 추가 절차
-1. `materials.js` MAPS에 항목: `{id, unlock, mat:{...}, zone?, noGrip?, rings, ringStyle, spots, skyColor, floorColor, drawWall(ctx,W,H)}`
+1. `materials.js` MAPS에 항목: `{id, unlock, mat:{...}, zone?, noGrip?, rings, ringStyle:{rgb}, spots, scene:{ceil,side,floor[2],seam}, drawWall(ctx,W,H)}` — 그림 규칙은 `docs/RESOURCES.md` §0.5
 2. `rings.cy`는 **자연 착탄 고도(월드 1.3~1.8m)** 근처에: cy 0.46~0.52 권장. 노그립 위에 불스아이 금지
 3. `i18n.js`에 `map.<id>.name/desc`, `ST.Materials.list` 순서 반영
 4. 밸런스 가늠: 한계 = 4패드×grip×2.45 → 최속 플릭 충격량(~11)과 비교해 튕김 구간 설계

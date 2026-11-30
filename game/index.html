@@ -5,13 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="찹! 벽에 던져 붙이고 버텨라! 추억의 찐득이 장난감 물리 미니게임 Splat! Sticky">
 <title>찹! 찐득이 - Splat! Sticky</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🫠</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2252%22 r=%2240%22 fill=%22%237ee04d%22 stroke=%22%2333204d%22 stroke-width=%228%22/><ellipse cx=%2236%22 cy=%2248%22 rx=%226%22 ry=%229%22 fill=%22%2333204d%22/><ellipse cx=%2264%22 cy=%2248%22 rx=%226%22 ry=%229%22 fill=%22%2333204d%22/><path d=%22M38 66q12 10 24 0%22 fill=%22none%22 stroke=%22%2333204d%22 stroke-width=%226%22 stroke-linecap=%22round%22/></svg>">
 <style>
+  /* 색·선 규칙은 js/art.js 의 토큰과 짝이다. 여기 값을 바꾸면 거기도 맞춘다. */
+  :root {
+    --ink: #33204d;
+    --cream: #fff7e3; --cream-lip: #ecd9ae;
+    --green: #7ee04d; --green-hi: #b9f57a;
+    --yellow: #ffd23f; --yellow-hi: #ffe98a;
+    --blue: #4cc4ff; --blue-hi: #a6e6ff;
+    --pink: #ff6fa5;
+    --font: "Arial Rounded MT Bold", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+    /* 글자 잉크 테두리 — text-stroke 는 획 안쪽을 깎아 먹어 한글이 뭉개진다. 그림자 8방으로 두른다 */
+    --stroke: -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink),
+              0 -2.5px 0 var(--ink), 0 2.5px 0 var(--ink), -2.5px 0 0 var(--ink), 2.5px 0 0 var(--ink);
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: #1a1530;
-    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: #241536;
+    font-family: var(--font);
     touch-action: none;
     user-select: none; -webkit-user-select: none;
     overscroll-behavior: none;
@@ -28,7 +41,7 @@
     left: env(safe-area-inset-left, 0px);
     display: flex; align-items: center; justify-content: center;
   }
-  #game { display: block; background: #2a2145; }
+  #game { display: block; background: var(--ink); }
 
   /* ---------- overlay UI ---------- */
   #overlay {
@@ -37,97 +50,157 @@
     color: #fff; z-index: 10;
   }
   #overlay.show { display: flex; }
+  /* 메뉴 화면은 불투명한 햇살 배경. 반투명으로 게임 화면을 비추면 두 그림이 섞여 지저분하다 */
   .screen {
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    width: 100%; height: 100%; padding: 24px; gap: 14px; text-align: center;
-    background: linear-gradient(180deg, rgba(26,21,48,.92), rgba(42,33,69,.95));
+    display: none; flex-direction: column; align-items: center;
+    width: 100%; height: 100%; padding: 22px 14px; gap: 14px; text-align: center;
+    background:
+      radial-gradient(circle at 50% 34%, rgba(255,255,255,.42) 0, rgba(255,255,255,0) 52%),
+      repeating-conic-gradient(from 0deg at 50% 34%, #45bff5 0 10deg, #35b1ec 10deg 20deg);
     overflow-y: auto;
   }
   .screen.show { display: flex; }
+  /* 세로 가운데 정렬은 자동 여백으로 한다. justify-content:center 는 내용이 넘칠 때
+     위쪽이 스크롤로도 닿지 않는 곳으로 잘려 나간다 (작은 화면의 선택 화면). */
+  .screen > :first-child { margin-top: auto; }
+  .screen > :last-child { margin-bottom: auto; }
 
-  .logo {
-    font-size: 52px; font-weight: 900; line-height: 1.1;
-    background: linear-gradient(180deg, #aef15d, #4fc94f 60%, #2f9e44);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 4px 0 rgba(0,0,0,.35));
-    letter-spacing: -2px;
+  #titleArt { width: 100%; max-width: 400px; height: auto; flex: none; margin-bottom: -6px; }
+  .tagline {
+    font-size: 15px; font-weight: 900; color: var(--ink);
+    background: var(--yellow); border: 3px solid var(--ink); border-radius: 999px;
+    padding: 5px 16px; box-shadow: 0 4px 0 var(--ink); transform: rotate(-2deg);
   }
-  .logo-sub { font-size: 15px; color: #b9aee0; margin-top: -6px; letter-spacing: 4px; }
-  .tagline { font-size: 14px; color: #d7cff2; }
 
+  /* 젤리 버튼: 잉크 테두리 + 윗광 + 아랫입술. 누르면 입술만큼 내려앉는다 */
   .btn {
-    font-family: inherit; font-size: 20px; font-weight: 800; color: #23331a;
-    background: linear-gradient(180deg, #c7f77a, #7ed957);
-    border: none; border-radius: 18px; padding: 14px 38px; cursor: pointer;
-    box-shadow: 0 5px 0 #3f8f3f, 0 8px 14px rgba(0,0,0,.35);
+    font-family: inherit; font-size: 20px; font-weight: 900; color: var(--ink);
+    background: linear-gradient(180deg, var(--green-hi) 0%, var(--green) 55%, #62cf3a 100%);
+    border: 3px solid var(--ink); border-radius: 18px; padding: 12px 30px; cursor: pointer;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.6), inset 0 -5px 0 rgba(0,0,0,.13), 0 6px 0 var(--ink), 0 11px 0 rgba(20,60,110,.22);
     transition: transform .06s, box-shadow .06s;
     min-width: 230px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     word-break: keep-all;
   }
-  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #3f8f3f; }
-  .btn .bsub { font-size: 13px; font-weight: 400; }
-  .btn.sub { background: linear-gradient(180deg, #e6ddff, #b9a5f5); box-shadow: 0 5px 0 #6d51c4, 0 8px 14px rgba(0,0,0,.35); color: #2d2255; font-size: 17px; }
-  .btn.sub:active { box-shadow: 0 1px 0 #6d51c4; }
-  .btn.mini { min-width: 0; font-size: 15px; padding: 9px 18px; border-radius: 12px; }
-  .btn:disabled { filter: grayscale(.8) brightness(.7); cursor: default; }
+  .btn:active { transform: translateY(5px); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), inset 0 -5px 0 rgba(0,0,0,.13), 0 1px 0 var(--ink); }
+  .btn.col { flex-direction: column; gap: 1px; padding: 10px 30px; }
+  .btn .brow { display: inline-flex; align-items: center; gap: 8px; }
+  .btn .bsub { font-size: 13px; font-weight: 700; opacity: .75; }
+  .btn.alt { background: linear-gradient(180deg, var(--blue-hi) 0%, var(--blue) 55%, #2fb0f2 100%); }
+  .btn.sub { background: linear-gradient(180deg, #ffffff 0%, var(--cream) 50%, #ffe6b4 100%); font-size: 17px; }
+  .btn.mini { min-width: 0; font-size: 15px; padding: 7px 16px; border-radius: 13px; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(0,0,0,.12), 0 4px 0 var(--ink); }
+  .btn.mini:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 1px 0 var(--ink); }
+  .btn:disabled { filter: grayscale(.8) brightness(.8); cursor: default; }
+  .ic { display: inline-flex; width: 1.3em; height: 1.3em; flex: none; }
+  .ic svg { width: 100%; height: 100%; }
 
-  h2.title { font-size: 26px; font-weight: 900; color: #ffe27a; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
-  .hint { font-size: 13px; color: #9d92c7; line-height: 1.6; }
+  /* 제목 리본 */
+  h2.title {
+    font-size: 21px; font-weight: 900; color: #fff; text-shadow: var(--stroke);
+    background: var(--pink); border: 3px solid var(--ink); border-radius: 14px;
+    padding: 4px 26px 6px; box-shadow: inset 0 3px 0 rgba(255,255,255,.4), 0 5px 0 var(--ink);
+    letter-spacing: .5px; flex: none;
+  }
+  .hint { font-size: 13px; font-weight: 700; color: #f1fbff; line-height: 1.6; text-shadow: 0 1.5px 0 rgba(24,84,140,.6); }
+  .hint b { color: var(--yellow-hi); }
 
   /* stepper */
-  .stepper { display: flex; align-items: center; gap: 18px; }
+  .stepper { display: flex; align-items: center; gap: 16px; }
   .stepper button {
-    font-size: 26px; font-weight: 900; width: 54px; height: 54px; border-radius: 50%;
-    border: none; background: #7ed957; color: #23331a; cursor: pointer;
-    box-shadow: 0 4px 0 #3f8f3f;
+    font-family: inherit; font-size: 28px; font-weight: 900; line-height: 1; width: 54px; height: 54px; border-radius: 50%;
+    border: 3px solid var(--ink); background: linear-gradient(180deg, var(--yellow-hi), var(--yellow)); color: var(--ink); cursor: pointer;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 var(--ink);
   }
-  .stepper button:active { transform: translateY(3px); box-shadow: 0 1px 0 #3f8f3f; }
-  .stepper .num { font-size: 44px; font-weight: 900; min-width: 80px; color: #fff; }
-  .stepper.small button { width: 42px; height: 42px; font-size: 20px; }
-  .stepper.small .num { font-size: 30px; min-width: 56px; }
+  .stepper button:active { transform: translateY(4px); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 1px 0 var(--ink); }
+  .stepper .num { font-size: 46px; font-weight: 900; min-width: 80px; color: #fff; text-shadow: var(--stroke), 0 6px 0 var(--ink); }
+  .stepper.small button { width: 42px; height: 42px; font-size: 22px; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 4px 0 var(--ink); }
+  .stepper.small .num { font-size: 32px; min-width: 56px; }
 
   /* select cards */
-  .cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 460px; }
+  /* 카드 폭은 "한 줄에 4장"에서 역산한다 — 좁은 화면에서는 줄바꿈 대신 카드가 줄어든다
+     (맵 4장이 두 줄이 되면 던지기 버튼이 화면 밖으로 밀린다). 줄바꿈 자체는 켜 둔다:
+     맵 줄 끝의 누적 점수 안내(width:100%)가 다음 줄로 내려가야 한다. */
+  .cards { --gap: 10px; display: flex; flex-wrap: wrap; gap: var(--gap); justify-content: center; width: 100%; max-width: 460px; flex: none; }
   .card {
-    width: 104px; padding: 10px 6px; border-radius: 16px; cursor: pointer;
-    background: rgba(255,255,255,.08); border: 3px solid transparent;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    position: relative; flex: none; width: min(100px, calc((100% - 3 * var(--gap)) / 4)); padding: 8px 4px 8px; border-radius: 16px; cursor: pointer;
+    background: var(--cream); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: transform .08s, box-shadow .08s;
   }
-  .card.sel { border-color: #ffe27a; background: rgba(255,226,122,.14); }
-  .card.lock { opacity: .45; }
-  .card canvas { width: 72px; height: 72px; }
-  .card .nm { font-size: 13px; font-weight: 700; }
-  .card .desc { font-size: 10px; color: #b9aee0; line-height: 1.3; }
+  .card.sel { background: var(--yellow-hi); transform: translateY(-4px); box-shadow: 0 8px 0 var(--ink); }
+  .card.sel::after {
+    content: ''; position: absolute; top: -9px; right: -9px; width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--ink); background: var(--green)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%2333204d' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;
+  }
+  .card.lock { background: #d9d2e6; }
+  .card.lock canvas { filter: grayscale(.85) brightness(1.05); opacity: .55; }
+  .card canvas { width: 100%; max-width: 72px; height: auto; aspect-ratio: 1; border-radius: 12px; }
+  .card canvas.pv-shape { background: radial-gradient(circle at 50% 45%, #ffffff 0, #d8f3ff 70%); }
+  .card canvas.pv-map { border: 2.5px solid var(--ink); }
+  .card .nm { font-size: 13px; font-weight: 900; display: inline-flex; align-items: center; gap: 3px; }
+  .card .desc { font-size: 10px; font-weight: 700; color: #6d5a8c; line-height: 1.3; }
 
-  /* result table */
-  .rtable { border-collapse: collapse; min-width: 300px; }
+  /* result table — 크림 패널 */
+  .rtable {
+    border-collapse: separate; border-spacing: 0; min-width: 300px; overflow: hidden;
+    background: var(--cream); color: var(--ink);
+    border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink);
+  }
   .rtable td, .rtable th { padding: 6px 12px; font-size: 15px; }
-  .rtable th { color: #ffe27a; border-bottom: 2px solid rgba(255,255,255,.2); }
-  .rtable td { border-bottom: 1px solid rgba(255,255,255,.1); }
-  .rtable .me { color: #aef15d; font-weight: 800; }
-  .bigscore { font-size: 42px; font-weight: 900; color: #ffe27a; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  .rtable th { background: var(--yellow); border-bottom: 3px solid var(--ink); font-weight: 900; }
+  .rtable td { border-bottom: 1.5px solid var(--cream-lip); font-weight: 700; }
+  .rtable tr:last-child td { border-bottom: none; }
+  .rtable tr:nth-child(odd) td { background: #fff0cf; }
+  .rtable tr.me td { background: #cdf79f; font-weight: 900; }
+  .bigscore {
+    font-size: 46px; font-weight: 900; color: var(--yellow); line-height: 1.15;
+    text-shadow: var(--stroke), 0 6px 0 var(--ink);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
 
   input.name {
-    font-family: inherit; font-size: 22px; font-weight: 800; text-align: center;
-    width: 200px; padding: 10px; border-radius: 14px; border: 3px solid #7ed957;
-    background: rgba(255,255,255,.95); color: #23331a; outline: none;
+    font-family: inherit; font-size: 22px; font-weight: 900; text-align: center;
+    width: 200px; padding: 9px; border-radius: 14px; border: 3px solid var(--ink);
+    background: #fff; color: var(--ink); outline: none; box-shadow: inset 0 4px 0 rgba(51,32,77,.12);
   }
-  .row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .row { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .row .btn { min-width: 150px; }
 
   .fabBtn {
-    position: absolute; z-index: 20;
-    font-size: 20px; width: 44px; height: 44px; border-radius: 50%;
-    border: none; background: rgba(255,255,255,.15); color: #fff; cursor: pointer;
+    position: absolute; z-index: 20; padding: 8px;
+    font-family: inherit; font-size: 14px; font-weight: 900; width: 44px; height: 44px; border-radius: 50%;
+    border: 3px solid var(--ink); background: var(--cream); color: var(--ink); cursor: pointer;
+    box-shadow: inset 0 2px 0 #fff, 0 4px 0 var(--ink);
   }
-  #langToggle { font-size: 15px; font-weight: 800; }
+  .fabBtn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #fff, 0 1px 0 var(--ink); }
+  .fabBtn svg { width: 100%; height: 100%; display: block; }
+
+  /* 낮은 화면(오버레이 높이 700px 미만 — 대부분의 폰). DOM 은 캔버스처럼 축소되지 않으므로
+     여백·글자를 줄여 선택 화면이 스크롤 없이 들어가게 한다. main.js resize() 가 붙인다. */
+  #overlay.compact .screen { gap: 8px; padding: 12px 10px; }
+  #overlay.compact #scr-select { gap: 6px; padding: 5px 10px; }
+  #overlay.compact h2.title { font-size: 17px; padding: 2px 18px 4px; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 var(--ink); }
+  #overlay.compact .btn:not(.mini) { font-size: 18px; padding: 9px 24px; }
+  #overlay.compact .btn.sub:not(.mini) { font-size: 16px; }
+  #overlay.compact .cards { --gap: 7px; }
+  #overlay.compact .card { padding: 6px 3px; border-radius: 14px; }
+  #overlay.compact .card canvas { max-width: 58px; }
+  #overlay.compact .card .nm { font-size: 12px; }
+  #overlay.compact .card .desc { font-size: 9.5px; line-height: 1.25; }
+  #overlay.compact .stepper.small button { width: 36px; height: 36px; font-size: 19px; }
+  #overlay.compact .stepper.small .num { font-size: 28px; }
+  #overlay.compact .rtable td, #overlay.compact .rtable th { padding: 5px 7px; font-size: 13px; }
+  #overlay.compact .rtable { min-width: 0; }
 
   /* 짧은 안내 토스트 — 오버레이(z-index 10)보다 위라 타이틀 화면에서도 보인다 */
   #toast {
     /* 22% — 좌하단 FAB 버튼 행(캔버스 바닥에서 54px) 위로 비켜 앉힌다 */
     position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%);
-    z-index: 30; padding: 10px 20px; border-radius: 20px;
-    background: rgba(20, 15, 40, .88); color: #e6ddff;
-    font-size: 14px; font-weight: 700; white-space: nowrap;
+    z-index: 30; padding: 9px 20px; border-radius: 999px;
+    background: var(--ink); color: #fff; border: 3px solid #fff;
+    font-size: 14px; font-weight: 900; white-space: nowrap;
     opacity: 0; transition: opacity .18s; pointer-events: none;
   }
   #toast.show { opacity: 1; }
@@ -137,22 +210,20 @@
 <div id="wrap">
   <canvas id="game"></canvas>
   <div id="overlay">
-    <!-- 타이틀 -->
+    <!-- 타이틀 — 로고와 찐득이는 캔버스에 그린다 (ui.js startTitleAnim) -->
     <div class="screen" id="scr-title">
-      <div class="logo" data-i18n="logo"></div>
-      <div class="logo-sub" data-i18n="logoSub"></div>
-      <canvas id="titleToy" width="140" height="140"></canvas>
+      <canvas id="titleArt" width="800" height="660"></canvas>
       <div class="tagline" data-i18n="tagline"></div>
       <button class="btn" id="btnStart" data-i18n="btn.start"></button>
-      <button class="btn sub" id="btnBoard" data-i18n="btn.board"></button>
+      <button class="btn sub" id="btnBoard"><span class="ic" data-ic="trophy"></span><span data-i18n="btn.board"></span></button>
       <div class="hint" data-i18n="titleHint"></div>
     </div>
 
     <!-- 모드 선택 -->
     <div class="screen" id="scr-mode">
       <h2 class="title" data-i18n="mode.title"></h2>
-      <button class="btn" id="btnPractice"><span data-i18n="mode.practice"></span><br><span class="bsub" data-i18n="mode.practiceDesc"></span></button>
-      <button class="btn" id="btnParty"><span data-i18n="mode.party"></span><br><span class="bsub" data-i18n="mode.partyDesc"></span></button>
+      <button class="btn col" id="btnPractice"><span class="brow"><span class="ic" data-ic="target"></span><span data-i18n="mode.practice"></span></span><span class="bsub" data-i18n="mode.practiceDesc"></span></button>
+      <button class="btn col alt" id="btnParty"><span class="brow"><span class="ic" data-ic="party"></span><span data-i18n="mode.party"></span></span><span class="bsub" data-i18n="mode.partyDesc"></span></button>
       <button class="btn sub mini" id="btnModeBack" data-i18n="btn.back"></button>
     </div>
 
@@ -172,12 +243,12 @@
     </div>
 
     <!-- 찐득이/맵/구 수 선택 -->
-    <div class="screen" id="scr-select">
+    <div class="screen" id="scr-select" style="gap:10px">
       <h2 class="title" data-i18n="sel.shape"></h2>
       <div class="cards" id="shapeCards"></div>
-      <h2 class="title" style="margin-top:8px" data-i18n="sel.map"></h2>
+      <h2 class="title" style="margin-top:4px" data-i18n="sel.map"></h2>
       <div class="cards" id="mapCards"></div>
-      <h2 class="title" style="margin-top:8px" data-i18n="sel.throws"></h2>
+      <h2 class="title" style="margin-top:4px" data-i18n="sel.throws"></h2>
       <div class="stepper small">
         <button id="tMinus">−</button>
         <div class="num" id="tCount">5</div>
@@ -198,7 +269,7 @@
         <button class="btn mini" id="btnSaveScore" data-i18n="btn.save"></button>
       </div>
       <div class="row">
-        <button class="btn" id="btnRetry" data-i18n="btn.retry"></button>
+        <button class="btn" id="btnRetry"><span class="ic" data-ic="retry"></span><span data-i18n="btn.retry"></span></button>
         <button class="btn sub" id="btnResMenu" data-i18n="btn.menu"></button>
       </div>
     </div>
@@ -210,12 +281,13 @@
       <button class="btn sub mini" id="btnBoardBack" data-i18n="btn.back"></button>
     </div>
   </div>
-  <button class="fabBtn" id="sndToggle">🔊</button>
+  <button class="fabBtn" id="sndToggle"></button>
   <button class="fabBtn" id="langToggle">EN</button>
   <div id="toast"></div>
 </div>
 
 <script src="js/i18n.js"></script>
+<script src="js/art.js"></script>
 <script src="js/shapes.js"></script>
 <script src="js/materials.js"></script>
 <script src="js/audio.js"></script>

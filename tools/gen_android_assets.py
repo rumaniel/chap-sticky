@@ -8,7 +8,7 @@ Pillow 로 충분하다.
 
 사용법:  python tools/gen_android_assets.py
 소스  :  assets/icon.png (1024), assets/icon-foreground.png (1024), assets/splash.png (2732)
-소스는 game/js/shapes.js 의 드로잉 코드로 렌더했다 (docs/RESOURCES.md 참고).
+아이콘 소스 2장은 게임 드로잉 코드로 렌더한다 (tools/capture/brand.js).
 """
 import os
 import sys
@@ -28,7 +28,7 @@ SPLASH_PORT = {'mdpi': (320, 480), 'hdpi': (480, 800), 'xhdpi': (720, 1280),
 # 가로 스플래시는 만들지 않는다 — 앱이 세로 고정(screenOrientation=portrait)이라
 # drawable-land-* 는 절대 표시되지 않으면서 APK 만 2MB 넘게 불린다.
 
-BACKGROUND = '#2A2145'  # 적응형 아이콘 배경 (단색이어야 마스크·패럴랙스가 자연스럽다)
+BACKGROUND = '#45BFF5'  # 적응형 아이콘 배경 (단색이어야 마스크·패럴랙스가 자연스럽다). 메뉴 햇살의 밝은 띠 색
 
 written = []
 
