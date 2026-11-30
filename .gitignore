@@ -11,3 +11,6 @@ key.properties
 
 # GIF capture frames (tools/capture/gif.js)
 tools/capture/.frames/
+
+# Trailer renders (tools/capture/make_trailer.py). Upload to YouTube, do not commit
+marketing/trailer/**/*.mp4
