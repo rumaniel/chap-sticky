@@ -6,8 +6,8 @@
  *
  *   python -m http.server 8123 --directory game      (또는 .claude/launch.json 의 sticky-toss)
  *   python tools/capture/save_server.py
- *   브라우저에서 이 파일 내용을 실행 → marketing/itchio/itch_s*.png 갱신
- *   python tools/gen_play_assets.py                   (→ marketing/googleplay/play_s*.png)
+ *   브라우저에서 이 파일 내용을 실행 → marketing/itchio/{en,ko}/itch_s*.png 갱신
+ *   python tools/gen_play_assets.py                   (→ marketing/googleplay/{en,ko}/play_s*.png)
  *
  * 캔버스를 960×1600(가상 480×800 의 2배)으로 잡고 ST.view.scale=2 로 렌더한다.
  * 벽 캐시가 캔버스 해상도로 만들어지므로 setup() 전에 크기를 바꿔야 선명하다.
@@ -17,6 +17,7 @@
   const cv = document.querySelector('canvas');
   const SAVE = 'http://localhost:8124/save?name=';
   const log = [];
+  let LANG = '';
 
   function bigCanvas() {
     cv.width = 960; cv.height = 1600;
@@ -27,8 +28,8 @@
   async function save(name) {
     ST.FX.shakeX = ST.FX.shakeY = 0;
     G.render();
-    const r = await fetch(SAVE + name, { method: 'POST', body: cv.toDataURL('image/png') });
-    log.push(name + ': ' + (await r.text()));
+    const r = await fetch(SAVE + name + '&lang=' + LANG, { method: 'POST', body: cv.toDataURL('image/png') });
+    log.push(LANG + '/' + name + ': ' + (await r.text()));
   }
   function clean() {
     G.banner = null;
@@ -48,6 +49,10 @@
     return G.state;
   }
 
+  // HUD·배너에 글자가 있어 언어마다 한 벌씩 찍는다 (marketing/itchio/en · ko)
+  const lang0 = ST.I18N.lang;
+  for (LANG of ['en', 'ko']) {
+  ST.I18N.setLang(LANG);
   bigCanvas();
 
   // ── s1 조준: 잡고 있는 상태 — 궤적 점선 + 파워 게이지 니들 ──
@@ -102,6 +107,9 @@
   step(150);
   clean();
   await save('itch_s4_party.png');
+  ST.Modes.toTitle && ST.Modes.toTitle();
+  }
+  ST.I18N.setLang(lang0);
 
   // 원래 크기로
   window.dispatchEvent(new Event('resize'));

@@ -101,7 +101,7 @@ CSS 변수가 같은 값을 쓴다).
 | 토스트 | 짧은 안내 배너(DOM, 오버레이 위 z-index 30) — 뒤로가기 2회 확인 안내 | ✅ R7 |
 | 폰트 | 시스템 고딕(Malgun / Apple SD / Noto) + 라틴·숫자만 Arial Rounded 폴백. 잉크 테두리로 덩어리감 | 📝 file:// 제약상 웹폰트 불가 — 수용 |
 
-참고 컷: `shots/pdf_a_room_aim.png`(게이지+궤적) · `shots/itch_s3_curve.png`(커브 모드) · `marketing/itchio/itch_s2_crawl.png`(크롤) · `shots/04-party-simul-room.png`(파티).
+참고 컷: `shots/pdf_a_room_aim.png`(게이지+궤적) · `shots/itch_s3_curve.png`(커브 모드) · `marketing/itchio/ko/itch_s2_crawl.png`(크롤) · `shots/04-party-simul-room.png`(파티).
 
 ## 4. 메뉴 화면 (DOM, `game/index.html` + `game/js/ui.js`)
 
@@ -174,3 +174,4 @@ CSS 변수가 같은 값을 쓴다).
 - 2026-11-30: R17 완료(art/casual-redraw) — 캐릭터부터 UI까지 상용 캐주얼 스타일로 전면 재작화. 규칙은 `game/js/art.js`(§0.5). 맵의 `skyColor`/`floorColor` 는 `scene{ceil,side,floor[2],seam}` 으로, `ringStyle{color,dash}` 는 `{rgb,magnets?}` 로 바뀌었다. 스토어 스크린샷 10장·카탈로그 컷 5장 재촬영(`tools/capture/scenes.js`·`catalog.js`). 캡처 스크립트의 파티 컷이 rAF 에 기대고 있어 창이 가려지면 동시 크롤에 못 들어가던 것도 고쳤다. `docs/resource_catalog.html` 은 옛 그림 그대로다.
 - 2026-11-30: 앱 아이콘(소스 2장 + 밀도 세트 15장 + Play 512)과 피처 그래픽을 R17 그림으로 다시 렌더. `tools/capture/brand.js` 로 스크립트화했고 로고는 타이틀 화면의 것(`ST.UI.logoLayer`)을 그대로 쓴다. 적응형 배경 `#2A2145` → `#45BFF5`. 스플래시(퍼블리셔 로고)는 그대로.
 - 2026-11-30: itch 커버와 플레이 GIF 도 R17 그림으로. 커버는 `brand.js` 에 합쳤고, GIF 는 `tools/capture/gif.js`(프레임) + `make_gif.py`(공용 팔레트 128색, 디더링 없음)로 스크립트화 — 전에는 만드는 법이 리포에 없었다. 붙은 뒤 구간은 2배속이다(제 속도로는 4초 안에 구르는 데까지 못 간다). 스크린샷 10장도 같은 날 다시 찍었다.
+- 2026-11-30: 스토어 자산을 언어별로 분리(art/store-locale). **기본은 영어, 한국어는 번역.** 글자가 들어가는 컷(커버·배너·GIF·스크린샷·피처)은 `marketing/<플랫폼>/en` · `ko` 에 같은 이름으로 한 벌씩이고, 캡처 스크립트가 `ST.I18N.setLang` 으로 두 언어를 한 번에 돈다. 글자 없는 것(앱 아이콘, itch 배경 타일)은 폴더 루트에 하나. itch 배너(1920×600)와 배경 타일(512, 하늘색 두 톤 실루엣, 이음매 없음)을 새로 만들었다. 설명 텍스트도 두 README 에서 영어 먼저로 나눴다.
