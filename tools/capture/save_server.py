@@ -26,6 +26,13 @@ PORT = 8124
 
 
 LANGS = ('en', 'ko')
+# 받는 확장자 → 본문이 시작해야 하는 data URL 머리. jpg·wav 는 트레일러용이다
+# (프레임 700여 장을 PNG 로 받으면 수백 MB 다).
+KINDS = {
+    '.png': 'data:image/png;base64,',
+    '.jpg': 'data:image/jpeg;base64,',
+    '.wav': 'data:audio/wav;base64,',
+}
 
 
 def target_dir(name, lang=''):
@@ -36,6 +43,8 @@ def target_dir(name, lang=''):
         return os.path.join(ROOT, 'marketing', 'googleplay', lang)
     if name.startswith('frame_'):  # GIF 프레임 (make_gif.py 가 묶는다, 커밋 안 함)
         return os.path.join(ROOT, 'tools', 'capture', '.frames')
+    if name.startswith('tframe_') or name == 'trailer.wav':  # 트레일러 재료 (make_trailer.py)
+        return os.path.join(ROOT, 'tools', 'capture', '.frames', 'trailer_' + (lang or 'en'))
     if name in ('icon.png', 'icon-foreground.png'):
         return os.path.join(ROOT, 'assets')
     return os.path.join(ROOT, 'docs', 'shots')
@@ -58,7 +67,8 @@ class Handler(BaseHTTPRequestHandler):
         lang = (q.get('lang') or [''])[0]
         if lang not in LANGS + ('',):
             name = ''
-        if not name or '/' in name or '\\' in name or '..' in name or not name.endswith('.png'):
+        ext = os.path.splitext(name)[1]
+        if not name or '/' in name or '\\' in name or '..' in name or ext not in KINDS:
             self.send_response(400)
             self._cors()
             self.end_headers()
@@ -66,11 +76,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         n = int(self.headers.get('Content-Length', '0'))
         body = self.rfile.read(n).decode('ascii')
-        if not body.startswith('data:image/png;base64,'):
+        if not body.startswith(KINDS[ext]):
             self.send_response(400)
             self._cors()
             self.end_headers()
-            self.wfile.write(b'expect data:image/png;base64')
+            self.wfile.write(('expect ' + KINDS[ext]).encode('ascii'))
             return
         data = base64.b64decode(body.split(',', 1)[1])
         d = target_dir(name, lang)
