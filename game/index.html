@@ -118,9 +118,12 @@
   .stepper.small .num { font-size: 32px; min-width: 56px; }
 
   /* select cards */
-  .cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 460px; }
+  /* 카드 폭은 "한 줄에 4장"에서 역산한다 — 좁은 화면에서는 줄바꿈 대신 카드가 줄어든다
+     (맵 4장이 두 줄이 되면 던지기 버튼이 화면 밖으로 밀린다). 줄바꿈 자체는 켜 둔다:
+     맵 줄 끝의 누적 점수 안내(width:100%)가 다음 줄로 내려가야 한다. */
+  .cards { --gap: 10px; display: flex; flex-wrap: wrap; gap: var(--gap); justify-content: center; width: 100%; max-width: 460px; flex: none; }
   .card {
-    position: relative; width: 100px; padding: 8px 4px 8px; border-radius: 16px; cursor: pointer;
+    position: relative; flex: none; width: min(100px, calc((100% - 3 * var(--gap)) / 4)); padding: 8px 4px 8px; border-radius: 16px; cursor: pointer;
     background: var(--cream); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); color: var(--ink);
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     transition: transform .08s, box-shadow .08s;
@@ -133,7 +136,7 @@
   }
   .card.lock { background: #d9d2e6; }
   .card.lock canvas { filter: grayscale(.85) brightness(1.05); opacity: .55; }
-  .card canvas { width: 72px; height: 72px; border-radius: 12px; }
+  .card canvas { width: 100%; max-width: 72px; height: auto; aspect-ratio: 1; border-radius: 12px; }
   .card canvas.pv-shape { background: radial-gradient(circle at 50% 45%, #ffffff 0, #d8f3ff 70%); }
   .card canvas.pv-map { border: 2.5px solid var(--ink); }
   .card .nm { font-size: 13px; font-weight: 900; display: inline-flex; align-items: center; gap: 3px; }
@@ -173,6 +176,23 @@
   }
   .fabBtn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #fff, 0 1px 0 var(--ink); }
   .fabBtn svg { width: 100%; height: 100%; display: block; }
+
+  /* 낮은 화면(오버레이 높이 700px 미만 — 대부분의 폰). DOM 은 캔버스처럼 축소되지 않으므로
+     여백·글자를 줄여 선택 화면이 스크롤 없이 들어가게 한다. main.js resize() 가 붙인다. */
+  #overlay.compact .screen { gap: 8px; padding: 12px 10px; }
+  #overlay.compact #scr-select { gap: 6px; padding: 5px 10px; }
+  #overlay.compact h2.title { font-size: 17px; padding: 2px 18px 4px; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 var(--ink); }
+  #overlay.compact .btn:not(.mini) { font-size: 18px; padding: 9px 24px; }
+  #overlay.compact .btn.sub:not(.mini) { font-size: 16px; }
+  #overlay.compact .cards { --gap: 7px; }
+  #overlay.compact .card { padding: 6px 3px; border-radius: 14px; }
+  #overlay.compact .card canvas { max-width: 58px; }
+  #overlay.compact .card .nm { font-size: 12px; }
+  #overlay.compact .card .desc { font-size: 9.5px; line-height: 1.25; }
+  #overlay.compact .stepper.small button { width: 36px; height: 36px; font-size: 19px; }
+  #overlay.compact .stepper.small .num { font-size: 28px; }
+  #overlay.compact .rtable td, #overlay.compact .rtable th { padding: 5px 7px; font-size: 13px; }
+  #overlay.compact .rtable { min-width: 0; }
 
   /* 짧은 안내 토스트 — 오버레이(z-index 10)보다 위라 타이틀 화면에서도 보인다 */
   #toast {

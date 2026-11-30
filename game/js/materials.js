@@ -195,8 +195,9 @@ window.ST = window.ST || {};
           ctx.fill();
         });
         // 창틀 — 십자 살은 noGrip 사각형 그대로 그린다 (보이는 폭 = 안 붙는 폭)
+        // 바깥 테는 붙는 자리라 살과 같은 색으로 칠하지 않는다 (유리 가장자리의 푸른 그늘)
         const t = u * 1.2;
-        ctx.fillStyle = '#fff6e6';
+        ctx.fillStyle = 'rgba(40,120,190,0.35)';
         ctx.fillRect(0, 0, W, t); ctx.fillRect(0, H - t, W, t);
         ctx.fillRect(0, 0, t, H); ctx.fillRect(W - t, 0, t, H);
         (this.noGrip || []).forEach((r) => {
@@ -207,8 +208,6 @@ window.ST = window.ST || {};
           if (h > w) { ctx.fillRect(x, y, u * 0.35, h); ctx.fillRect(x + w - u * 0.35, y, u * 0.35, h); }
           else { ctx.fillRect(x, y, w, u * 0.35); ctx.fillRect(x, y + h - u * 0.35, w, u * 0.35); }
         });
-        ctx.strokeStyle = '#cdb08a'; ctx.lineWidth = u * 0.35;
-        ctx.strokeRect(t, t, W - t * 2, H - t * 2);
       },
     },
 

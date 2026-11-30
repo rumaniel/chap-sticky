@@ -22,10 +22,41 @@ window.ST = window.ST || {};
   /* 타이틀 아트 — 로고 글자와 찐득이를 한 캔버스에 그린다 (논리 400×330, 2배 밀도).
    * 로고는 흰 테 → 잉크 테 + 아래로 밀린 잉크(두께) → 색 그라디언트 순으로 쌓는다.
    * CSS text-stroke 로는 이 겹을 못 만들고, 웹폰트 없이 "로고"로 보이게 하는 유일한 길이다. */
+  let logoCache = null; // { lang, cv } — 굵은 글자 테를 열 겹 긋는 건 언어당 한 번이면 된다
+  function logoLayer() {
+    if (logoCache && logoCache.lang === ST.I18N.lang) return logoCache.cv;
+    const cv = document.createElement('canvas');
+    cv.width = 800; cv.height = 460;
+    drawLogo(cv.getContext('2d'));
+    logoCache = { lang: ST.I18N.lang, cv };
+    return cv;
+  }
+
   function drawTitle(ctx, tt) {
-    const A = ST.Art, C = A.C;
+    const A = ST.Art;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, 400, 330);
+    ctx.drawImage(logoLayer(), 0, 0, 400, 230);
+    // 반짝이 (제자리에서 숨쉬듯 커졌다 작아진다)
+    [[52, 52, 11, 0], [352, 78, 9, 1.7], [334, 178, 7, 3.1], [60, 170, 7, 4.4]].forEach(([x, y, s, ph]) => {
+      A.icon(ctx, 'star', x, y, s * (1 + 0.18 * Math.sin(tt * 3 + ph)));
+    });
+    // 찐득이
+    const bob = Math.sin(tt * 2) * 5;
+    ctx.fillStyle = 'rgba(24,84,140,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(200, 322, 46 - bob * 0.8, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(200, 268 + bob);
+    ctx.rotate(Math.sin(tt * 1.3) * 0.12);
+    ST.Shapes.get('man').draw(ctx, 44, { wob: 0.5, t: tt, mood: 'excited' });
+    ctx.restore();
+  }
+
+  function drawLogo(ctx) {
+    const A = ST.Art, C = A.C;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
     const lines = t('logo').split('<br>');
     const fills = [[C.yellowHi, C.yellow, '#ff9a3c'], ['#e6ffb0', C.green, '#3fae2e']];
     ctx.save();
@@ -58,22 +89,7 @@ window.ST = window.ST || {};
       ctx.fillText(r.s, 0, r.y);
     });
     ctx.restore();
-    // 반짝이 (제자리에서 숨쉬듯 커졌다 작아진다)
-    [[52, 52, 11, 0], [352, 78, 9, 1.7], [334, 178, 7, 3.1], [60, 170, 7, 4.4]].forEach(([x, y, s, ph]) => {
-      A.icon(ctx, 'star', x, y, s * (1 + 0.18 * Math.sin(tt * 3 + ph)));
-    });
     A.text(ctx, t('logoSub'), 200, 212, { size: 15, fill: '#fff' });
-    // 찐득이
-    const bob = Math.sin(tt * 2) * 5;
-    ctx.fillStyle = 'rgba(24,84,140,0.3)';
-    ctx.beginPath();
-    ctx.ellipse(200, 322, 46 - bob * 0.8, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.save();
-    ctx.translate(200, 268 + bob);
-    ctx.rotate(Math.sin(tt * 1.3) * 0.12);
-    ST.Shapes.get('man').draw(ctx, 44, { wob: 0.5, t: tt, mood: 'excited' });
-    ctx.restore();
   }
 
   function startTitleAnim() {

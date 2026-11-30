@@ -32,6 +32,7 @@ window.ST = window.ST || {};
     const ov = document.getElementById('overlay');
     ov.style.width = cw + 'px';
     ov.style.height = chh + 'px';
+    ov.classList.toggle('compact', chh < 700); // index.html 의 #overlay.compact 규칙
     // FAB 버튼(사운드/언어)을 캔버스 좌하단에 정렬 — 우하단은 itch 임베드 전체화면 버튼과 겹침
     const left = Math.round((vw - cw) / 2), top = Math.round((vh - chh) / 2);
     const snd = document.getElementById('sndToggle');
@@ -158,7 +159,11 @@ window.ST = window.ST || {};
         const inner = i === 0 ? 0 : R.radii[i - 1];
         const ly = cpx.y - ((rr + inner) / 2) * rw.unit * wpm;
         const lbl = '×' + R.mults[i];
-        if (i === 0) return; // 정중앙은 점으로 충분 — 딱지가 중심을 가린다
+        if (i === 0) {
+          // 정중앙(최고 배율)은 딱지 대신 중심점 아래에 맨글자로 — 딱지는 중심을 가린다
+          A.text(c, lbl, cpx.x, cpx.y + u * 3.9, { size: u * 2.7, ink: null, fill: 'rgba(' + style.rgb + ',0.95)' });
+          return;
+        }
         c.font = A.font(u * 2.5, 900);
         const tw = c.measureText(lbl).width + u * 2.2;
         c.fillStyle = 'rgba(' + style.rgb + ',0.75)';
@@ -1137,16 +1142,20 @@ window.ST = window.ST || {};
           const ht = this.stuckSt.holdTime.toFixed(1) + 's  ×' + this.curMult;
           ctx.font = A.font(14);
           const hw = ctx.measureText(ht).width + 42;
-          A.pill(ctx, 470 - hw, 46, hw, 24, { fill: C.blueHi, lip: 2 });
-          A.icon(ctx, 'clock', 470 - hw + 15, 58, 6.5);
-          A.text(ctx, ht, 459, 63, { size: 14, align: 'right', ink: null, fill: C.ink });
+          // 점수 칩 왼쪽, 같은 줄 — 아랫줄은 플레이어 칩 자리다 (파티에서 겹친다)
+          const hx = 470 - sw - 8 - hw;
+          A.pill(ctx, hx, 11, hw, 24, { fill: C.blueHi, lip: 2 });
+          A.icon(ctx, 'clock', hx + 15, 23, 6.5);
+          A.text(ctx, ht, hx + hw - 11, 28, { size: 14, align: 'right', ink: null, fill: C.ink });
         }
       }
 
-      // ── 2행: 플레이어 칩 가로 나열 (시뮬 중 실시간 합산)
-      ctx.font = A.font(13);
+      // ── 2행: 플레이어 칩 가로 나열 (시뮬 중 실시간 합산).
+      // 5명부터는 두 줄이 된다 — 칩을 줄여 벽 상단(y≈86) 위에 두 줄이 다 들어가게 한다
+      const many = s.players.length > 4;
+      const ch = many ? 18 : 23, fs = many ? 11.5 : 13, pitch = many ? 21 : 31;
       let xx = 10;
-      let yy = 46;
+      let yy = many ? 44 : 46;
       s.players.forEach((pl, i) => {
         let tot = pl.total;
         let liveNow = false;
@@ -1159,19 +1168,20 @@ window.ST = window.ST || {};
         }
         const hi = this.state === 'simul' ? liveNow : i === s.cur;
         const label = pl.name + ' ' + tot.toLocaleString();
-        ctx.font = A.font(13);
+        ctx.font = A.font(fs);
         const w = ctx.measureText(label).width + 32;
-        if (xx + w > 470) { xx = 10; yy += 31; }
+        if (xx + w > 470) { xx = 10; yy += pitch; }
         // 차례인 칩은 노랗게 떠 있고, 나머지는 가라앉아 있다 (죽은 게 아니라 대기)
-        A.pill(ctx, xx, hi ? yy - 1 : yy + 1, w, 23, { fill: hi ? C.yellowHi : C.creamLip, lip: hi ? 3 : 1, gloss: hi });
-        const cy = (hi ? yy - 1 : yy + 1) + 11.5;
+        const lift = many ? 0 : 1;
+        A.pill(ctx, xx, hi ? yy - lift : yy + lift, w, ch, { fill: hi ? C.yellowHi : C.creamLip, lip: hi ? (many ? 2 : 3) : 1, lw: many ? 2 : 2.5, gloss: hi });
+        const cy = (hi ? yy - lift : yy + lift) + ch / 2;
         ctx.beginPath();
-        ctx.arc(xx + 13, cy, 5, 0, Math.PI * 2);
+        ctx.arc(xx + 13, cy, many ? 4 : 5, 0, Math.PI * 2);
         ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = pl.color;
         ctx.fill();
-        A.text(ctx, label, xx + 23, cy + 4.8, { size: 13, align: 'left', ink: null, fill: C.ink });
-        xx += w + 8;
+        A.text(ctx, label, xx + 23, cy + fs * 0.37, { size: fs, align: 'left', ink: null, fill: C.ink });
+        xx += w + (many ? 6 : 8);
       });
     },
   };
