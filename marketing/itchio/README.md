@@ -75,9 +75,17 @@ python tools/capture/make_gif.py             # 프레임 → itch_play.gif
 
 | 항목 | 값 | 근거 |
 |---|---|---|
-| Background color (BG) | `#1a1530` | 게임 배경 하단색 |
-| Secondary background | `#241c48` | 로고 아웃라인 톤 |
-| Text color | `#efe8ff` | 밝은 보라-흰색 |
-| Link/Accent color | `#7ed957` | 찐득맨 그린 |
-| Button color | `#ffb84f` | 로고 옐로 그라디언트 하단 |
+| Background color (BG) | `#45bff5` | 메뉴·커버의 햇살 하늘색 |
+| Secondary background | `#fff7e3` | UI 패널의 크림 (`art.js` `C.cream`) — 본문이 놓이는 면 |
+| Text color | `#33204d` | 플럼 잉크 (`C.ink`). 크림 위 대비 약 13:1 |
+| Link/Accent color | `#6a3fd0` | 스팟 스티커의 보라 (`C.violetLip`). 크림 위 대비 약 6:1 |
+| Button color | `#3f9e2e` | 젤리 버튼 초록의 어두운 쪽 (`C.greenLip`) |
 | Screenshots sidebar | ON | 세로 스샷이라 사이드가 예쁨 |
+
+색은 `game/js/art.js` 의 토큰에서 골랐다 (R17, 2026-11-30). 그 전 값은 어두운 보라 계열
+(`#1a1530` / `#241c48` / `#efe8ff` / `#7ed957` / `#ffb84f`) 이었다.
+
+- 링크를 찐득맨 연두(`#7ee04d`)로 두지 않은 이유: 크림 위에서 대비가 1.6:1 이라 안 읽힌다
+- 버튼을 로고 노랑으로 두지 않은 이유: itch 버튼 글자가 흰색이면 노랑 위에서 안 읽힌다.
+  초록 위 흰 글자는 약 3.4:1 — 굵은 버튼 글자 기준으로는 통과지만 여유가 크지 않다.
+  적용 후 버튼 글자가 흐리면 `#2f8a22` 로 한 단계 내린다
