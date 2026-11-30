@@ -3,14 +3,14 @@
   "appName": "찹! 찐득이",
   "webDir": "game",
   "android": {
-    "backgroundColor": "#1a1530"
+    "backgroundColor": "#3db8f0"
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 2000,
       "launchAutoHide": true,
       "launchFadeOutDuration": 250,
-      "backgroundColor": "#F5F0E6",
+      "backgroundColor": "#4A1E6B",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false,
       "splashFullScreen": true,

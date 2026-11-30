@@ -17,6 +17,14 @@ window.ST = window.ST || {};
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('show'));
     $(id).classList.add('show');
     if (id === 'scr-title') startTitleAnim(); else stopTitleAnim();
+    syncBackdrop();
+  }
+
+  /* 캔버스 밖 색을 지금 보이는 화면에 맞춘다: 메뉴면 햇살의 중간 톤(index.html 의 기본값),
+   * 게임이면 그 방의 천장·바닥 (Game.backdrop). */
+  function syncBackdrop() {
+    const menu = $('overlay').classList.contains('show');
+    document.body.style.background = menu || !ST.Game ? '' : ST.Game.backdrop || '';
   }
 
   /* 타이틀 아트 — 로고 글자와 찐득이를 한 캔버스에 그린다 (논리 400×330, 2배 밀도).
@@ -194,7 +202,9 @@ window.ST = window.ST || {};
     showGame() {
       stopTitleAnim();
       $('overlay').classList.remove('show');
+      syncBackdrop();
     },
+    syncBackdrop,
 
     showResult(session) {
       show('scr-result');
