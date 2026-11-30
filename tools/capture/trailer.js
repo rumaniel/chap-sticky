@@ -22,6 +22,8 @@
  */
 (async function captureTrailer() {
   const LANG = 'en';
+  // 음악: 'A' = 게임 배경음(잔잔한 코드 루프) + 효과음으로 짠 박, 'B' = 트레일러용 신나는 판 (upbeat())
+  const MUSIC = 'B';
   const TXT = {
     en: { flick: 'FLICK IT!', hang: 'HANG ON!', curve: 'CURVE IT!', party: 'PARTY TIME!', splat: 'SPLAT!',
           tagFlick: 'Grab & flick', tagCurve: 'Spin for a curveball', tagParty: '2–8 players, one phone',
@@ -525,13 +527,105 @@
     }, { wipeOut: true });
   }
 
+  /* 신나는 판(B)의 음악. 120bpm, 한 마디(2초)에 코드 하나 — 게임 배경음과 같은 A·F·G·E 진행이라
+   * 같은 게임 소리로 들린다. 그 위에 네 박 킥, 2·4박 클랩, 엇박 하이햇·코드, 통통 튀는 베이스,
+   * 코드 구성음으로 짠 멜로디. 전부 여기서 만드는 신스다 (외부 음원 없음).
+   * 장면과의 약속: 1박 = 콜드 오픈의 착탄(킥·베이스 시작), 2박 = 로고(전원 합류),
+   * 6박 = 첫 카드(멜로디 시작), 53박 = 끝 카드(크래시), 59박 = 마지막 코드. */
+  function upbeat(ac, len) {
+    const mus = ac.createGain();
+    mus.gain.value = 0.55;
+    mus.connect(ac.destination);
+    const nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const nd = nbuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    function env(g, t, d, vol, attack) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + (attack || 0.005));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    }
+    function tone(type, f, t, d, vol, opt) {
+      opt = opt || {};
+      const os = ac.createOscillator(), g = ac.createGain();
+      os.type = type;
+      os.frequency.setValueAtTime(f, t);
+      if (opt.f1) os.frequency.exponentialRampToValueAtTime(opt.f1, t + d);
+      env(g, t, d, vol, opt.attack);
+      let node = os;
+      if (opt.lp) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = opt.lp; os.connect(fl); node = fl; }
+      node.connect(g); g.connect(mus);
+      os.start(t); os.stop(t + d + 0.05);
+    }
+    function noise(t, d, vol, type, freq, q, attack) {
+      const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = nbuf; src.loop = true;
+      fl.type = type; fl.frequency.value = freq; fl.Q.value = q || 0.8;
+      env(g, t, d, vol, attack);
+      src.connect(fl); fl.connect(g); g.connect(mus);
+      src.start(t); src.stop(t + d + 0.05);
+    }
+    const B = 0.5, E8 = 0.25;                    // 한 박, 8분음표
+    // 코드: [베이스 근음, 구성음 4개(근·3·5·옥타브)]
+    const CH = [
+      [110.0, [440.0, 554.4, 659.3, 880.0]],     // A
+      [87.3, [349.2, 440.0, 523.3, 698.5]],      // F
+      [98.0, [392.0, 493.9, 587.3, 784.0]],      // G
+      [82.4, [329.6, 415.3, 493.9, 659.3]],      // E
+    ];
+    const BASS = [1, 1, 2, 1, 1.5, 1, 2, 1.5];   // 8분음표마다 근음의 배수 (옥타브·5도로 튄다)
+    // 멜로디: [8분음표 자리, 구성음 번호, 길이(8분음표)]. 두 마디 묻고 답하는 꼴
+    const MEL = [
+      [[0, 2, 1], [2, 3, 1], [3, 2, 1], [5, 1, 1], [7, 2, 1]],
+      [[0, 3, 1], [1, 2, 1], [2, 1, 2], [4, 2, 1], [6, 0, 2]],
+      [[0, 1, 1], [2, 2, 1], [3, 3, 1], [5, 2, 1], [6, 1, 1], [7, 2, 1]],
+      [[0, 2, 2], [2, 1, 1], [3, 2, 1], [4, 3, 3]],
+    ];
+    const END = 59, LAST = Math.floor((len - 0.2) / B);
+    noise(0, 0.55, 0.22, 'bandpass', 2400, 0.7, 0.45);              // 착탄으로 빨려 들어가는 라이저
+    for (let b = 1; b < END && b <= LAST; b++) {
+      const t = b * B, bar = Math.floor(b / 4), ch = CH[bar % 4], inBar = b % 4;
+      tone('sine', 150, t, 0.22, 0.9, { f1: 45, attack: 0.003 });   // 킥
+      for (let e = 0; e < 2; e++) {                                 // 베이스 (8분음표 둘)
+        const f = ch[0] * BASS[inBar * 2 + e];
+        tone('square', f, t + e * E8, 0.2, 0.2, { lp: 520 });
+        tone('sine', f, t + e * E8, 0.22, 0.3);
+      }
+      if (b < 2) continue;
+      noise(t + E8, 0.05, 0.16, 'highpass', 7500, 0.7, 0.002);      // 엇박 하이햇
+      if (inBar % 2 === 1) noise(t, 0.16, 0.42, 'bandpass', 1700, 0.9, 0.002);   // 2·4박 클랩
+      ch[1].slice(0, 3).forEach((f) => tone('sawtooth', f, t + E8, 0.13, 0.06, { lp: 2200 }));   // 엇박 코드
+      if (b === 53) noise(t, 1.4, 0.3, 'highpass', 5000, 0.6, 0.004);            // 끝 카드 크래시
+    }
+    for (let bar = 1; bar * 4 < END; bar++) {    // 멜로디 (6박부터: 1마디 3번째 박)
+      MEL[bar % 4].forEach(([at, idx, n8]) => {
+        const t = bar * 4 * B + at * E8;
+        if (t < 6 * B || t >= END * B) return;
+        const f = CH[bar % 4][1][idx], d = n8 * E8 * 0.92;
+        tone('square', f, t, d, 0.085, { lp: 3200, attack: 0.008 });
+        tone('triangle', f * 2, t, d, 0.05, { attack: 0.008 });
+      });
+    }
+    if (END <= LAST) {                           // 마지막 코드: 길게 울리고 끝
+      const t = END * B;
+      tone('sine', 150, t, 0.3, 0.9, { f1: 45, attack: 0.003 });
+      noise(t, 1.2, 0.26, 'highpass', 5000, 0.6, 0.004);
+      tone('sine', 110, t, 1.4, 0.4);
+      [440, 554.4, 659.3, 880].forEach((f, i) => {
+        tone('triangle', f, t + i * 0.03, 1.4, 0.12, { attack: 0.01 });
+        tone('square', f, t + i * 0.03, 1.2, 0.04, { lp: 2600, attack: 0.01 });
+      });
+    }
+  }
+
   // ── 소리: 박을 깔고, 적어 둔 시각에 게임 신스를 다시 울려 한 번에 렌더 ──────
   const dur = n / FPS, SR = 44100;
   G.update = gUpdate; ST.FX.update = fUpdate; ST.Audio.play = play0; ST.Modes._maybeNext = next0;
-  for (let b = 1; b * 0.5 < dur - 1.5; b++) {    // 120bpm: 박마다 쿵, 반박마다 틱
-    events.push(['land', b * 0.5]);
-    events.push(['tick', b * 0.5 + 0.25]);
-    if (b % 2 === 0) events.push(['grab', b * 0.5 + 0.375]);
+  if (MUSIC === 'A') {
+    for (let b = 1; b * 0.5 < dur - 1.5; b++) {  // 120bpm: 박마다 쿵, 반박마다 틱 (게임 효과음으로)
+      events.push(['land', b * 0.5]);
+      events.push(['tick', b * 0.5 + 0.25]);
+      if (b % 2 === 0) events.push(['grab', b * 0.5 + 0.375]);
+    }
   }
   let wavNote = '';
   {
@@ -549,7 +643,13 @@
     const AC0 = window.AudioContext;
     window.AudioContext = function () { made = true; return proxy; };
     if (ST.Audio.muted) ST.Audio.toggleMute();
-    for (let t = 0; t < dur; t += 2.4) { vt = t; ST.Audio.unlock(); ST.Audio.suspend(); }   // 배경음 한 마디씩
+    if (MUSIC === 'A') {
+      for (let t = 0; t < dur; t += 2.4) { vt = t; ST.Audio.unlock(); ST.Audio.suspend(); }   // 게임 배경음 한 마디씩
+    } else {
+      // 게임 배경음 없이 오디오만 켠다: 음소거 상태로 unlock 하면 bgmStep 이 아무것도 안 울린다
+      ST.Audio.toggleMute(); ST.Audio.unlock(); ST.Audio.suspend(); ST.Audio.toggleMute();
+      if (made) upbeat(off, dur);
+    }
     window.AudioContext = AC0;
     if (!made) {
       wavNote = '소리 없음: 오디오가 이미 켜진 페이지다. 새로 고친 뒤 화면을 누르지 말고 다시 실행할 것';
@@ -589,7 +689,7 @@
 
   ST.I18N.setLang(lang0);
   window.dispatchEvent(new Event('resize'));
-  log.push('frames=' + n + ' (' + dur.toFixed(1) + 's), sound events=' + events.length + ', wav: ' + wavNote);
+  log.push('music=' + MUSIC + ', frames=' + n + ' (' + dur.toFixed(1) + 's), sound events=' + events.length + ', wav: ' + wavNote);
   log.push('이 페이지의 게임 소리는 새로 고칠 때까지 나지 않는다 (오디오가 오프라인 렌더에 묶였다)');
   window.__trailerLog = log;
   return log;

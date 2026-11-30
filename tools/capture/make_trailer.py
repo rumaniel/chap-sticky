@@ -5,8 +5,8 @@
 H.264 + AAC 인코딩만 한다. 영상 길이는 소리 길이에 맞춘다(-shortest) — 소리는 프레임 수에
 정확히 맞춰 렌더되므로, 이전에 더 길게 찍은 프레임이 폴더에 남아 있어도 잘려 나간다.
 
-사용법:  python tools/capture/make_trailer.py [lang]      (기본 en)
-출력  :  marketing/trailer/<lang>/trailer_1080x1920.mp4   (커밋하지 않는다 — .gitignore)
+사용법:  python tools/capture/make_trailer.py [lang] [꼬리표]     (기본 en, 꼬리표 없음)
+출력  :  marketing/trailer/<lang>/trailer_1080x1920[_꼬리표].mp4   (커밋하지 않는다 — .gitignore)
 """
 import os
 import shutil
@@ -28,7 +28,9 @@ def main():
         sys.exit('ffmpeg 가 PATH 에 없다')
     out_dir = os.path.join(ROOT, 'marketing', 'trailer', lang)
     os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, 'trailer_1080x1920.mp4')
+    # 둘째 인자는 파일 이름 꼬리표 (음악 A·B 판을 나란히 둘 때)
+    tail = '_' + sys.argv[2] if len(sys.argv) > 2 else ''
+    dst = os.path.join(out_dir, 'trailer_1080x1920%s.mp4' % tail)
 
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS),
            '-i', os.path.join(src, 'tframe_%04d.jpg')]
