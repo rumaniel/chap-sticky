@@ -6,7 +6,7 @@
  *
  * 켜지는 조건 세 겹:
  *   1) 안드로이드 셸 (window.Capacitor.Plugins.PlayGames 가 있다)
- *   2) 네이티브에 게임 ID 가 들어 있다 (strings.xml 의 game_services_project_id — 비어 있으면
+ *   2) 네이티브에 게임 ID 가 들어 있다 (android/app/build.gradle 의 playGamesProjectId — 비어 있으면
  *      네이티브가 SDK 를 켜지 않고 status 가 available:false 를 준다)
  *   3) 아래 IDS 에 그 항목의 ID 가 들어 있다 (빈 항목은 건너뛴다)
  *

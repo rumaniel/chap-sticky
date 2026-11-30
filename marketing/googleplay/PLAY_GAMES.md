@@ -79,9 +79,9 @@ OAuth 클라이언트에 등록하는 인증서 지문은 **업로드 키가 아
    **앱 서명 키 SHA-1** (§1)
 4. OAuth 동의 화면 작성 (앱 이름·지원 이메일 `studio@mangru.dev`·개인정보처리방침 URL)
 5. **리더보드**(§3)·**업적**(§4) 정의 → 각각 발급되는 **ID 를 기록**
-6. **게임 ID** 를 `android/app/src/main/res/values/strings.xml` 의 빈 자리에 넣는다
-   ```xml
-   <string name="game_services_project_id" translatable="false">숫자 게임 ID</string>
+6. **게임 ID** 를 `android/app/build.gradle` 맨 위의 빈 자리에 넣는다
+   ```groovy
+   def playGamesProjectId = '숫자 게임 ID'
    ```
    이 값이 비어 있는 동안은 연동 전체가 꺼져 있다 (§8)
 7. **테스터 등록** — Play Games 서비스는 게시 전까지 테스터 계정만 로그인된다.
@@ -333,12 +333,14 @@ Play Games 는 **Google 계정 식별자를 다룬다.** SDK 0 을 전제로 쓴
 
 | 겹 | 어디 | 비어 있으면 |
 |---|---|---|
-| 게임 ID | `android/app/src/main/res/values/strings.xml` 의 `game_services_project_id` | `MainApplication` 이 `PlayGamesSdk.initialize` 를 부르지 않는다. 플러그인의 모든 메서드가 Play 게임즈를 건드리지 않고 `available:false` 로 끝난다 |
+| 게임 ID | `android/app/build.gradle` 의 `playGamesProjectId` | `MainApplication` 이 `PlayGamesSdk.initialize` 를 부르지 않는다. 라이브러리가 스스로 도는 `PlayGamesInitProvider` 도 매니페스트에서 꺼진다 (`android:enabled="false"`). 플러그인의 모든 메서드가 Play 게임즈를 건드리지 않고 `available:false` 로 끝난다 |
 | 업적·순위표 ID | `game/js/gamesvc.js` 의 `IDS` | 그 항목만 건너뛴다 |
 | 플랫폼 | `window.Capacitor` | 웹(itch)·`file://` 에서는 `gamesvc.js` 가 통째로 no-op |
 
 게임 ID 가 비어 있는 빌드는 화면도 동작도 1.1.0 과 같다 (버튼이 안 보인다). 다만 AAB 에는
-`play-services-games-v2` 라이브러리가 들어 있다 — 초기화하지 않을 뿐이다.
+`play-services-games-v2` 라이브러리가 들어 있다 — 초기화하지 않을 뿐이다. 라이브러리는 매니페스트에
+자동 초기화 프로바이더(`PlayGamesInitProvider`)를 스스로 끼워 넣는다. 처음에는 이걸 놓쳤고 CI 가 만든
+AAB 의 매니페스트를 열어 보고 찾았다. 그래서 스위치를 `build.gradle` 한 줄로 모아 프로바이더까지 같이 끈다.
 
 ### 결정한 것
 
@@ -378,7 +380,7 @@ Play Games 는 **Google 계정 식별자를 다룬다.** SDK 0 을 전제로 쓴
 ### 켜는 순서
 
 1. §2 의 콘솔 설정 (SHA-1 은 **앱 서명 키**의 것 — §1)
-2. 게임 ID → `strings.xml`, ID 14개 → `gamesvc.js` 의 `IDS`
+2. 게임 ID → `android/app/build.gradle` 의 `playGamesProjectId`, ID 14개 → `gamesvc.js` 의 `IDS`
 3. §6 의 문서 4종을 같은 버전에 맞춰 고친다 (개인정보처리방침, 데이터 보안 양식, 스토어 설명, 권한)
 4. `node tools/sim/gamesvc.js` (미러 검사 34건)
 5. 태그 배포 → **Play 를 통해 설치한 빌드**로 로그인·업적·순위표 확인. 로컬 빌드는 서명이 달라 로그인이 안 된다

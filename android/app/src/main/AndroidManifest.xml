@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:name=".MainApplication"
@@ -26,10 +27,19 @@
 
         </activity>
 
-        <!-- Play 게임즈 서비스의 게임 ID. 값이 비어 있으면 MainApplication 이 SDK 를 켜지 않는다 -->
+        <!-- Play 게임즈 서비스의 게임 ID (app/build.gradle 의 playGamesProjectId).
+             값이 비어 있으면 MainApplication 이 SDK 를 켜지 않는다 -->
         <meta-data
             android:name="com.google.android.gms.games.APP_ID"
             android:value="@string/game_services_project_id" />
+
+        <!-- 라이브러리가 앱 시작 때 스스로 돌리는 프로바이더. 게임 ID 가 없으면 이것도 끈다 —
+             안 그러면 우리가 초기화를 막아도 라이브러리가 빈 ID 로 먼저 움직인다 -->
+        <provider
+            android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            android:authorities="${applicationId}.playgamesinitprovider"
+            android:enabled="${playGamesEnabled}"
+            tools:replace="android:enabled" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -17,8 +17,8 @@ import com.google.android.gms.tasks.Task;
 /**
  * Play 게임즈 서비스 v2 의 얇은 래퍼. game/js/gamesvc.js 가 부른다.
  *
- * 게임 ID(strings.xml 의 game_services_project_id)가 비어 있으면 꺼진 상태다:
- * MainApplication 이 SDK 를 초기화하지 않고, 여기의 모든 메서드는 Play 게임즈를
+ * 게임 ID(app/build.gradle 의 playGamesProjectId)가 비어 있으면 꺼진 상태다:
+ * MainApplication 이 SDK 를 초기화하지 않고, 매니페스트가 라이브러리의 자동 초기화 프로바이더를 끄고, 여기의 모든 메서드는 Play 게임즈를
  * 건드리지 않은 채 available:false 로 끝난다. 콘솔에서 ID 를 받기 전의 빌드가
  * 지금까지의 앱과 똑같이 동작하게 하는 장치다.
  *
