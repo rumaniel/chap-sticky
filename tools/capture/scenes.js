@@ -34,6 +34,9 @@
     G.banner = null;
     G.hintT = 0;
     G._ghostOn = false;
+    // 파티클은 메인 루프(FX.update)가 움직인다. 여기서는 G.update 만 돌리므로 착탄점에
+    // 그대로 쌓여 찐득이 얼굴을 가린다 — 찍기 전에 비운다.
+    ST.FX.clear();
   }
   function throwAt(speed, angDeg, relX, relY) {
     G.toyScreen = { x: relX || 240, y: relY || 560 };
@@ -51,7 +54,7 @@
   ST.Modes.startPractice('man', 'room', 5);
   clean();
   G.toyScreen = { x: 252, y: 548 };
-  I.holding = true; I.liveSpeed = 1.32; I.spinCharge = 0; I.spinVel = 0;
+  I.holding = true; I.liveSpeed = 1.32; I.liveFlick = { vx: 0.1, vy: -1.3 }; I.spinCharge = 0; I.spinVel = 0;
   step(6);
   await save('itch_s1_aim.png');
 
@@ -83,14 +86,19 @@
 
   // ── s4 파티 동시 크롤: 4인, 착지까지만 던지고 라운드 끝에 전원 동시 크롤 ──
   ST.Modes.startParty(4, 'man', 'room', 1, true);
+  // 턴 전환은 게임 루프(rAF)와 setTimeout 이 같이 민다. 브라우저 창이 가려져 있으면
+  // rAF 가 멈춰 영영 안 넘어가므로, 기다리는 동안 update 를 직접 돌린다.
+  async function until(cond, maxMs) {
+    for (let w = 0; w < maxMs / 25 && !cond(); w++) { G.update(1 / 60); await sleep(25); }
+    return cond();
+  }
   for (let p = 0; p < 4; p++) {
-    for (let w = 0; w < 40 && G.state !== 'aim'; w++) await sleep(50);
+    await until(() => G.state === 'aim' && ST.Modes.session.cur === p, 4000);
     clean();
     const B = G.gaugeBand;
-    throwAt(B.sweet * (0.97 + p * 0.03), -8 + p * 5, 230 + p * 8, 550);
-    await sleep(600);
+    throwAt(B.sweet * (0.96 + p * 0.03), -15 + p * 10, 215 + p * 16, 550);
   }
-  for (let w = 0; w < 60 && G.state !== 'simul'; w++) await sleep(50);
+  if (!(await until(() => G.state === 'simul', 5000))) log.push('s4: 동시 크롤에 못 들어갔다 (state=' + G.state + ')');
   step(150);
   clean();
   await save('itch_s4_party.png');
@@ -98,5 +106,6 @@
   // 원래 크기로
   window.dispatchEvent(new Event('resize'));
   ST.Modes.toTitle && ST.Modes.toTitle();
+  window.__scenesLog = log;
   return log;
 })();

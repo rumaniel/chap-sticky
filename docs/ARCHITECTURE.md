@@ -7,6 +7,7 @@
 | 모듈 | 역할 | 핵심 export (ST.*) |
 |---|---|---|
 | `i18n.js` | ko/en 스트링 테이블, DOM 주입 | `I18N.t(key,...args)`, `setLang`, `applyDOM` |
+| `art.js` | 아트 토큰(색·잉크·서체) + 공용 드로잉(필·바·잉크 글자·아이콘) | `Art.C`, `Art.text/pill/bar/icon/svg` — 브라우저 전용. `shapes.js`·`materials.js` 는 draw 안에서만 참조(tools/sim 은 DOM 없이 그 둘을 로드) |
 | `shapes.js` | 모형 정의+드로잉 | `Shapes.list/get`, ShapeDef |
 | `materials.js` | 맵/머테리얼 정의+벽 드로잉 | `Materials.list/get`, **`materialAt(map,x,y)`** |
 | `audio.js` | WebAudio 신스 SFX+BGM | `Audio.play(name)`, `unlock()`, `toggleMute()` |
@@ -84,7 +85,7 @@
   noGrip?: [{x0,y0,x1,y1}, ...],  // 존 내부 노그립(창틀 등) → materialAt=null
   rings: {cx, cy, radii[], mults[]}, ringStyle: {color, dash, magnets?},
   spots: [{x, y, r, bonus, icon}],
-  skyColor, floorColor[2], drawWall(ctx,W,H) }
+  scene:{ceil,side,floor[2],seam}, drawWall(ctx,W,H) }
 
 // 부착 상태 st (sticky.createStuck)
 { shape, map, mat, x, y, angle, q,            // 월드 위치·자세 + 던지기 품질(미끄덩·분산에 사용)
