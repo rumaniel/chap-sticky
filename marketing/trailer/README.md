@@ -28,7 +28,7 @@ YouTube 에 올리고, 스토어에는 그 URL 을 넣는다.
 
 ### 음악 두 판
 
-`trailer.js` 의 `MUSIC` 으로 고른다. 효과음(찹, 뽁, 띠링)은 두 판 다 게임의 것이다.
+기본은 **B** 다 (2026-11-30 결정). 효과음(찹, 뽁, 띠링)은 두 판 다 게임의 것이다.
 
 | 판 | 음악 | 성격 |
 |---|---|---|
@@ -55,7 +55,9 @@ python tools/capture/make_trailer.py en b    # 파일 이름에 꼬리표 (_b) �
 
 던지기 결과는 물리에 달려 있어 실행마다 조금 다르다 (떨어지는 시점, 구르는 방향).
 스크립트가 붙는 조합을 먼저 찾아 쓰고, 구간별 결과를 `window.__trailerLog` 에 남긴다.
-한국어판은 `trailer.js` 의 `LANG` 을 `'ko'` 로 바꿔 한 번 더 돌린다 (문구는 `TXT.ko` 에 있다).
+한국어판은 실행 전에 콘솔에서 `window.__trailerLang = 'ko'` 를 넣고 돌린 뒤
+`python tools/capture/make_trailer.py ko` 로 묶는다 (문구는 `TXT.ko` 에 있다).
+음악 A 판은 `window.__trailerMusic = 'A'`. 기본은 영어 + B 다.
 
 ## 올릴 때
 

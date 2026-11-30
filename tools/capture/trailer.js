@@ -21,9 +21,10 @@
  * Game.update · FX.update 를 빈 함수로 바꿔 두고 원본을 직접 부른다.
  */
 (async function captureTrailer() {
-  const LANG = 'en';
+  // 실행 전에 window.__trailerLang = 'ko' · window.__trailerMusic = 'A' 로 바꿀 수 있다
+  const LANG = window.__trailerLang === 'ko' ? 'ko' : 'en';
   // 음악: 'A' = 게임 배경음(잔잔한 코드 루프) + 효과음으로 짠 박, 'B' = 트레일러용 신나는 판 (upbeat())
-  const MUSIC = 'B';
+  const MUSIC = window.__trailerMusic === 'A' ? 'A' : 'B';
   const TXT = {
     en: { flick: 'FLICK IT!', hang: 'HANG ON!', curve: 'CURVE IT!', party: 'PARTY TIME!', splat: 'SPLAT!',
           tagFlick: 'Grab & flick', tagCurve: 'Spin for a curveball', tagParty: '2–8 players, one phone',
