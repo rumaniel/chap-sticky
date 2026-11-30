@@ -299,10 +299,13 @@ Play Games 는 **Google 계정 식별자를 다룬다.** SDK 0 을 전제로 쓴
 - [ ] PGS 테스터에 비공개 테스트 12명 등록
 
 **저장소 — 1단계: 플랫폼 무관 (itch 에도 나간다)**
-- [ ] `score.js` 에 `stats` 저장 추가
-- [ ] `achievements.js` — 판정·저장·`onUnlock`
-- [ ] 업적 화면 UI + 결과 화면 연동
-- [ ] `docs/RESOURCES.md` R보드 등록
+- [x] `score.js` 에 `stats` 저장 추가
+- [x] `achievements.js` — 판정·저장·`onUnlock`
+- [x] 업적 화면 UI + 결과 화면 연동
+- [x] `docs/RESOURCES.md` R보드 등록 (R19)
+
+1단계는 2026-11-30 에 구현했다. 설계와 결정(알림 시점, 파티 던지기를 세는지 등)은
+`docs/superpowers/specs/2026-11-30-achievements-stage1-design.md`, 판정 검사는 `node tools/sim/ach.js`.
 
 **저장소 — 2단계: 안드로이드 전용**
 - [ ] `PlayGamesPlugin.java`

@@ -218,6 +218,54 @@
     opacity: 0; transition: opacity .18s; pointer-events: none;
   }
   #toast.show { opacity: 1; }
+
+  /* ---------- 업적 ---------- */
+  /* 타이틀의 리더보드·업적 버튼 한 쌍. 세로로 쌓으면 폰 높이에서 타이틀이 넘친다 */
+  .row.pair { width: 100%; max-width: 340px; flex-wrap: nowrap; gap: 10px; }
+  .row.pair .btn { min-width: 0; flex: 1 1 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+  /* 12개를 두 줄로 깔아 폰 높이에서도 스크롤 없이 들어가게 한다. 넘치면 목록만 스크롤된다 */
+  .achList {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    width: 100%; max-width: 440px; flex: 0 1 auto; min-height: 0;
+    overflow-y: auto; touch-action: pan-y; padding: 2px 2px 6px;
+  }
+  .ach {
+    display: flex; align-items: center; gap: 7px; min-width: 0; text-align: left;
+    padding: 6px 8px; border-radius: 13px; color: var(--ink);
+    background: #e9e2f2; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink);
+  }
+  .ach.on { background: linear-gradient(180deg, #fffbe6 0%, var(--yellow-hi) 100%); }
+  .ach .ic { width: 26px; height: 26px; }
+  .ach .tx { min-width: 0; flex: 1; }
+  .ach .nm { font-size: 13px; font-weight: 900; line-height: 1.2; }
+  .ach .ds { font-size: 10.5px; font-weight: 700; line-height: 1.25; opacity: .78; }
+  .ach:not(.on) .nm { opacity: .62; }
+  .ach .pg { height: 8px; margin-top: 3px; border-radius: 99px; overflow: hidden; background: #4a3566; border: 1.5px solid var(--ink); }
+  .ach .pg i { display: block; height: 100%; background: var(--green); }
+  /* 결과 화면: 이번 라운드에 달성한 업적 */
+  .achRound { display: none; flex-direction: column; align-items: center; gap: 5px; }
+  .achRound.show { display: flex; }
+  .achChips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 420px; }
+  .achChip, #achToast {
+    display: inline-flex; align-items: center; color: var(--ink);
+    background: linear-gradient(180deg, #fffbe6 0%, var(--yellow-hi) 100%);
+    border: 3px solid var(--ink); border-radius: 999px; font-weight: 900;
+  }
+  .achChip { gap: 5px; padding: 3px 11px 3px 6px; border-width: 2.5px; box-shadow: 0 3px 0 var(--ink); font-size: 13px; }
+  .achChip .ic { width: 20px; height: 20px; }
+  /* 달성 토스트 — 던지기가 끝난 직후 위에서 톡 내려온다. 일반 토스트(아래)와 자리가 겹치지 않는다 */
+  #achToast {
+    position: absolute; left: 50%; top: 14%; z-index: 31; gap: 8px;
+    padding: 6px 18px 6px 9px; box-shadow: 0 4px 0 var(--ink); white-space: nowrap; text-align: left;
+    opacity: 0; transform: translate(-50%, -160%); pointer-events: none;
+    transition: transform .3s cubic-bezier(.3, 1.5, .5, 1), opacity .2s;
+  }
+  #achToast.show { opacity: 1; transform: translate(-50%, 0); }
+  #achToast .ic { width: 30px; height: 30px; }
+  #achToast .k { font-size: 10.5px; line-height: 1.1; opacity: .7; }
+  #achToast .n { font-size: 15px; line-height: 1.2; }
+  #overlay.compact .achList { gap: 5px; }
+  #overlay.compact .ach { padding: 4px 7px; }
 </style>
 </head>
 <body>
@@ -263,7 +311,10 @@
       <canvas id="titleArt" width="800" height="660"></canvas>
       <div class="tagline" data-i18n="tagline"></div>
       <button class="btn" id="btnStart" data-i18n="btn.start"></button>
-      <button class="btn sub" id="btnBoard"><span class="ic" data-ic="trophy"></span><span data-i18n="btn.board"></span></button>
+      <div class="row pair">
+        <button class="btn sub" id="btnBoard"><span class="ic" data-ic="trophy"></span><span data-i18n="btn.board"></span></button>
+        <button class="btn sub" id="btnAch"><span class="ic" data-ic="medal"></span><span data-i18n="btn.ach"></span></button>
+      </div>
       <div class="hint" data-i18n="titleHint"></div>
     </div>
 
@@ -312,6 +363,8 @@
       <div class="bigscore" id="resScore"></div>
       <div class="hint" id="resSub"></div>
       <div id="resTableWrap"></div>
+      <!-- 이번 라운드에 달성한 업적 (없으면 숨는다) -->
+      <div class="achRound" id="resAch"></div>
       <div class="row" id="nameEntry" style="display:none">
         <input class="name" id="nameInput" maxlength="8" data-i18n-ph="res.namePh">
         <button class="btn mini" id="btnSaveScore" data-i18n="btn.save"></button>
@@ -328,10 +381,19 @@
       <div id="boardWrap"></div>
       <button class="btn sub mini" id="btnBoardBack" data-i18n="btn.back"></button>
     </div>
+
+    <!-- 업적 — 로컬 세이브로 그린다. 모든 플랫폼에 있다 (ui.js showAch) -->
+    <div class="screen" id="scr-ach">
+      <h2 class="title" data-i18n="ach.title"></h2>
+      <div class="hint" id="achCount"></div>
+      <div class="achList" id="achWrap"></div>
+      <button class="btn sub mini" id="btnAchBack" data-i18n="btn.back"></button>
+    </div>
   </div>
   <button class="fabBtn" id="sndToggle"></button>
   <button class="fabBtn" id="langToggle">EN</button>
   <div id="toast"></div>
+  <div id="achToast"><span class="ic"></span><span><div class="k"></div><div class="n"></div></span></div>
 </div>
 
 <script src="js/i18n.js"></script>
@@ -340,6 +402,7 @@
 <script src="js/materials.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/score.js"></script>
+<script src="js/achievements.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/input.js"></script>
 <script src="js/sticky.js"></script>

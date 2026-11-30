@@ -22,6 +22,7 @@ window.ST = window.ST || {};
         pending: [],
         simMode: false,
         done: false,
+        spots: 0, achieved: [],   // 업적: 이 라운드에 밟은 스팟 합 · 새로 달성한 id
       };
       this._beginTurn();
     },
@@ -40,6 +41,7 @@ window.ST = window.ST || {};
         pending: [],
         simMode: simMode !== false,
         done: false,
+        spots: 0, achieved: [],
       };
       this._beginTurn();
     },
@@ -71,6 +73,8 @@ window.ST = window.ST || {};
         p.throws.push(res);
         p.total += res.total;
         p.bestHold = Math.max(p.bestHold, res.holdTime || 0);
+        session.spots += res.spots || 0;
+        this._achieved(ST.Achievements.recordThrow(res), true);
       }
       if (res.impact) {
         session.markers.push({
@@ -105,8 +109,19 @@ window.ST = window.ST || {};
         p.throws.push({ total, holdTime: m.ts.holdTime || 0, stuck: true });
         p.total += total;
         p.bestHold = Math.max(p.bestHold, m.ts.holdTime || 0);
+        this._achieved(ST.Achievements.recordThrow({
+          stuck: true, holdTime: m.ts.holdTime || 0, curve: !!m.ts.curve, perfect: !!m.ts.perfect,
+        }), true);
       }
       this._maybeNext();
+    },
+
+    /* 새로 달성한 업적을 이번 라운드 몫으로 모은다 (결과 화면이 다시 보여준다).
+     * toast = 던지기 직후라 바로 알릴 때. 라운드 끝의 달성은 결과 화면이 곧 뜨므로 알리지 않는다 */
+    _achieved(ids, toast) {
+      if (!ids.length || !session) return;
+      session.achieved = session.achieved.concat(ids);
+      if (toast) ST.UI.achToast(ids);
     },
 
     _maybeNext() {
@@ -124,6 +139,10 @@ window.ST = window.ST || {};
       // 임계값이 무의미해진다 (R12). 파티 한 판 = 연습 한 판과 같은 무게.
       const best = s.players.reduce((a, p) => Math.max(a, p.total), 0);
       ST.Score.addEarned(best);
+      // 누적 점수를 더한 뒤에 본다 — 해금 업적(유리창 개방 등)이 이 라운드로 넘어갈 수 있다
+      this._achieved(ST.Achievements.recordRound({
+        mode: s.mode, mapId: s.mapId, players: s.players.length, spots: s.spots,
+      }), false);
       ST.Audio.play('fanfare');
       setTimeout(() => ST.UI.showResult(s), 700);
     },

@@ -149,6 +149,7 @@ window.ST = window.ST || {};
     target: '<circle cx="12" cy="12" r="9.5" fill="#fff"/><circle cx="12" cy="12" r="6" fill="#ff5d5d"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>',
     party: '<path d="M8.5 15.5c0 2 1 3.5 0 6M16 15c0 2-1.2 3.5-.2 6"/><ellipse cx="8.5" cy="9" rx="5" ry="6.2" fill="#ff6fa5"/><ellipse cx="16.5" cy="9.5" rx="4.2" ry="5.4" fill="#4cc4ff"/>',
     retry: '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7" stroke-width="3"/><path d="M19.5 3v5.5H14" stroke-width="3"/>',
+    medal: '<path d="M7.2 2.8h3.4l1.4 3.4 1.4-3.4h3.4l-2.6 7.6H9.8z" fill="#ff6fa5"/><circle cx="12" cy="15" r="6.2" fill="#ffd23f"/><path d="M12 12l.95 1.95 2.15.3-1.55 1.5.37 2.15L12 16.9l-1.92 1 .37-2.15-1.55-1.5 2.15-.3z" fill="#fff" stroke-width="1.2"/>',
     crown: '<path d="M4.5 19l-1.5-11 5 4.5L12 5l4 7.5L21 8l-1.5 11z" fill="#ffd23f"/>',
     lock: '<path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/><rect x="5.5" y="11" width="13" height="9.5" rx="2.5" fill="#ffd23f"/>',
     soundOn: '<path d="M4 9h4l5-4.5v15L8 15H4z" fill="#fff"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
