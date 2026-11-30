@@ -14,7 +14,7 @@ Play Games 연동(2단계)은 이 문서의 범위가 아니다.
 |---|---|---|
 | 달성 알림 | **던지기가 끝난 직후 토스트 + 결과 화면에 이번 라운드 요약** | 버티는 중의 긴장을 끊지 않으면서 달성과 알림의 간격이 한 구를 넘지 않는다 |
 | 파티 모드의 던지기 | 횟수·버티기 업적에 **센다** | 업적은 기기(세이브)의 것이다. 계정 실력을 따지는 리더보드와 다르다 |
-| 스팟 헌터(한 라운드 스팟 3개) | **연습 모드만** | 파티는 한 라운드를 여러 명이 나눠 던져 "한 사람의 라운드"가 없다 |
+| 스팟 헌터(한 라운드 스팟 3개) | **연습 모드, 5구 이하 라운드만** | 파티는 한 라운드를 여러 명이 나눠 던져 "한 사람의 라운드"가 없다. 난이도(라운드의 13~48%)는 5구로 잰 것이라, 구 수를 10 으로 늘려 쉽게 만들 수 없어야 한다 |
 | 벽 정복(맵 4종 완주) | 모드 무관, 라운드를 끝까지 마친 맵 | |
 | 누적 점수 업적 4개의 임계값 | 맵·모형의 `unlock` 값을 **읽어 온다** | 해금 임계값을 바꾸면 업적도 따라간다 (숫자를 두 곳에 두지 않는다) |
 | 옛 세이브 | 첫 실행 때 이미 넘긴 조건을 **조용히** 달성 처리 | 알림이 한꺼번에 쏟아지지 않게. `onUnlock` 은 그대로 불린다 (2단계 backfill 이 쓴다) |
@@ -53,7 +53,7 @@ stats: { sticks: 0, curves: 0, perfects: 0, bestHold: 0, spotsBest: 0,
 | `GLASS` / `OCTO` / `FRIDGE` / `STAR` | `earned >=` 그 맵·모형의 `unlock` | 일반 |
 | `HOLD_10` / `HOLD_15` | `bestHold >= 10` / `15` | 일반 / 히든 |
 | `CURVE_15` / `PERFECT_15` | `curves` / `perfects` `>= 15` | 증분 15 |
-| `SPOT_R3` | `spotsBest >= 3` (연습 한 라운드의 스팟 합) | 일반 |
+| `SPOT_R3` | `spotsBest >= 3` (연습 모드, 5구 이하 라운드의 스팟 합) | 일반 |
 | `PARTY_8` | 8인 파티 완주 | 히든 |
 | `ALL_MAPS` | `mapsDone.length >= 4` | 증분 4 |
 
@@ -62,7 +62,7 @@ stats: { sticks: 0, curves: 0, perfects: 0, bestHold: 0, spotsBest: 0,
 ```js
 ST.Achievements.list()            // [{ id, hidden, steps, value, unlocked }] — 화면용
 ST.Achievements.recordThrow(t)    // { stuck, holdTime, curve, perfect } → 새로 달성한 id[]
-ST.Achievements.recordRound(r)    // { mode, mapId, players, spots }    → 새로 달성한 id[]
+ST.Achievements.recordRound(r)    // { mode, mapId, players, throws, spots } → 새로 달성한 id[]
 ST.Achievements.sync()            // 통계는 그대로, 조건만 다시 평가
 ST.Achievements.onUnlock = null   // (id) => {}  2단계가 붙는 자리
 ```

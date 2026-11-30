@@ -11,6 +11,7 @@ window.ST = window.ST || {};
 
 (function () {
   const stats = () => ST.Score.stats();
+  const SPOT_ROUND_MAX = 5; // 스팟 헌터가 인정하는 라운드의 최대 구 수 (연습 모드 기본값)
 
   /* 조건은 통계(s)와 누적 점수(e)만 본다. steps 가 있으면 증분형 — value(s) 가 진행도다.
    * 누적 점수 업적의 임계값은 맵·모형의 unlock 을 읽는다: 해금 수치를 바꾸면 업적도 따라간다. */
@@ -76,12 +77,14 @@ window.ST = window.ST || {};
       return evaluate();
     },
 
-    /* 라운드를 끝까지 마쳤다. r: { mode, mapId, players, spots }
-     * spots 는 연습 모드에서 그 라운드에 밟은 스팟 합이다 (파티는 한 사람의 라운드가 없어 0) */
+    /* 라운드를 끝까지 마쳤다. r: { mode, mapId, players, throws, spots }
+     * spots 는 그 라운드에 밟은 스팟 합이다. 스팟 헌터는 연습 모드의 5구 이하 라운드만 센다:
+     * 파티는 한 사람의 라운드가 없고, 난이도(라운드의 13~48%)는 5구로 잰 것이라 구 수를 늘려
+     * 쉽게 만들 수 없어야 한다 (PLAY_GAMES.md §4) */
     recordRound(r) {
       const s = stats();
       if (r.mapId && s.mapsDone.indexOf(r.mapId) < 0) s.mapsDone.push(r.mapId);
-      if (r.mode === 'practice') s.spotsBest = Math.max(s.spotsBest, r.spots || 0);
+      if (r.mode === 'practice' && r.throws <= SPOT_ROUND_MAX) s.spotsBest = Math.max(s.spotsBest, r.spots || 0);
       if (r.mode === 'party' && r.players >= 8) s.party8 = true;
       return evaluate();
     },

@@ -141,7 +141,7 @@ window.ST = window.ST || {};
       ST.Score.addEarned(best);
       // 누적 점수를 더한 뒤에 본다 — 해금 업적(유리창 개방 등)이 이 라운드로 넘어갈 수 있다
       this._achieved(ST.Achievements.recordRound({
-        mode: s.mode, mapId: s.mapId, players: s.players.length, spots: s.spots,
+        mode: s.mode, mapId: s.mapId, players: s.players.length, throws: s.throwsPer, spots: s.spots,
       }), false);
       ST.Audio.play('fanfare');
       setTimeout(() => ST.UI.showResult(s), 700);

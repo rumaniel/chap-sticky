@@ -264,6 +264,16 @@
   #achToast .ic { width: 30px; height: 30px; }
   #achToast .k { font-size: 10.5px; line-height: 1.1; opacity: .7; }
   #achToast .n { font-size: 15px; line-height: 1.2; }
+  /* 폰 높이의 결과 화면: 업적 요약이 한 줄 늘어난 만큼, 이름 입력과 저장 버튼을 한 줄로 붙여 되찾는다.
+     안 그러면 "한판 더" 버튼이 좌하단 FAB 뒤로 내려간다 */
+  /* 6구 이상이면 표가 길어져 버튼이 화면 밖으로 밀린다 (body 가 touch-action:none 이라 화면
+     스크롤로는 못 닿는다). 표만 5구 높이에서 자르고 그 안에서 스크롤한다 */
+  #overlay.compact #resTableWrap { max-height: 186px; overflow-y: auto; touch-action: pan-y; padding: 0 3px 6px; flex: none; }
+  #overlay.compact #nameEntry { flex-wrap: nowrap; gap: 8px; }
+  #overlay.compact #nameEntry .btn { min-width: 0; }
+  #overlay.compact input.name { width: 170px; font-size: 18px; padding: 7px; }
+  #overlay.compact .achRound .hint { display: none; }   /* 메달 칩만으로 읽힌다. 두 줄로 넘칠 때의 높이를 번다 */
+  #overlay.compact .achChip { font-size: 12px; padding: 2px 9px 2px 5px; }
   #overlay.compact .achList { gap: 5px; }
   #overlay.compact .ach { padding: 4px 7px; }
 </style>
