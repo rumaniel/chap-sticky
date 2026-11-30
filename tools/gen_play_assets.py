@@ -11,6 +11,7 @@
 사용법:  python tools/gen_play_assets.py
 """
 import os
+import re
 import sys
 from PIL import Image
 
@@ -21,18 +22,29 @@ LANGS = ('en', 'ko')
 
 # Play 는 9:16(0.5625)을 요구하는데 게임 캔버스는 3:5(0.600)다. 1080 폭에 맞추면
 # 세로가 1800 이라 1920 프레임에서 위아래 60px 씩 남는다. 실제 기기에서 캔버스
-# 밖으로 보이는 색(body 배경)과 같은 값으로 채워야 이질감이 없다.
+# 밖으로 보이는 색과 같게 채운다 — 게임 중에는 그 방의 천장색(위)과 바닥색(아래)이다
+# (main.js setup 의 backdrop). 색은 materials.js 에서 읽어 온다.
 FRAME = (1080, 1920)
 CANVAS = (1080, 1800)
-LETTERBOX = '#1a1530'
 
+# (itch 소스, Play 이름, 그 컷의 맵 id — tools/capture/scenes.js 와 짝)
 SHOTS = [
-    ('itch_s1_aim.png', 'play_s1_aim.png'),
-    ('itch_s3_curve.png', 'play_s2_curve.png'),
-    ('itch_s2_crawl.png', 'play_s3_crawl.png'),
-    ('itch_s4_party.png', 'play_s4_party.png'),
-    ('itch_s5_glass.png', 'play_s5_glass.png'),
+    ('itch_s1_aim.png', 'play_s1_aim.png', 'room'),
+    ('itch_s3_curve.png', 'play_s2_curve.png', 'room'),
+    ('itch_s2_crawl.png', 'play_s3_crawl.png', 'chalk'),
+    ('itch_s4_party.png', 'play_s4_party.png', 'room'),
+    ('itch_s5_glass.png', 'play_s5_glass.png', 'glass'),
 ]
+
+
+def scene_colors():
+    """materials.js 에서 맵 id → (천장색, 바닥색). 바닥은 floor[1] — main.js 와 같은 선택."""
+    src = open(os.path.join(ROOT, 'game', 'js', 'materials.js'), encoding='utf-8').read()
+    out = {}
+    pat = re.compile(r"id: '(\w+)'.*?scene: \{ ceil: '(#\w+)'.*?floor: \['#\w+', '(#\w+)'\]", re.S)
+    for m in pat.finditer(src):
+        out[m.group(1)] = (m.group(2), m.group(3))
+    return out
 
 
 def report(path, note=''):
@@ -53,12 +65,16 @@ def main():
     Image.open(src).convert('RGB').resize((512, 512), Image.LANCZOS).save(dst, optimize=True)
     report(dst, '<= 1MB')
 
+    colors = scene_colors()
     for lang in LANGS:
         out_dir = os.path.join(OUT, lang)
         os.makedirs(out_dir, exist_ok=True)
 
         # 휴대전화 스크린샷 — itch 용 960x1600 을 1080 폭으로 올리고 9:16 프레임에 앉힌다.
-        for s, d in SHOTS:
+        for s, d, map_id in SHOTS:
+            if map_id not in colors:
+                sys.exit('materials.js 에서 맵 %s 의 scene 색을 못 찾았다' % map_id)
+            ceil, floor = colors[map_id]
             p = os.path.join(ITCH, lang, s)
             if not os.path.exists(p):
                 sys.exit('소스 없음: ' + p)
@@ -66,7 +82,8 @@ def main():
             if im.size != (960, 1600):
                 sys.exit('%s 크기가 960x1600 이 아니다: %s' % (p, im.size))
             im = im.resize(CANVAS, Image.LANCZOS)
-            frame = Image.new('RGB', FRAME, LETTERBOX)
+            frame = Image.new('RGB', FRAME, ceil)
+            frame.paste(Image.new('RGB', (FRAME[0], FRAME[1] // 2), floor), (0, FRAME[1] // 2))
             frame.paste(im, (0, (FRAME[1] - CANVAS[1]) // 2))
             out = os.path.join(out_dir, d)
             frame.save(out, optimize=True)

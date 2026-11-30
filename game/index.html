@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="찹! 벽에 던져 붙이고 버텨라! 추억의 찐득이 장난감 물리 미니게임 Splat! Sticky">
+<meta name="theme-color" content="#3db8f0">
 <title>찹! 찐득이 - Splat! Sticky</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2252%22 r=%2240%22 fill=%22%237ee04d%22 stroke=%22%2333204d%22 stroke-width=%228%22/><ellipse cx=%2236%22 cy=%2248%22 rx=%226%22 ry=%229%22 fill=%22%2333204d%22/><ellipse cx=%2264%22 cy=%2248%22 rx=%226%22 ry=%229%22 fill=%22%2333204d%22/><path d=%22M38 66q12 10 24 0%22 fill=%22none%22 stroke=%22%2333204d%22 stroke-width=%226%22 stroke-linecap=%22round%22/></svg>">
 <style>
@@ -23,7 +24,9 @@
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: #241536;
+    /* 캔버스 밖(레터박스·노치 뒤)에 보이는 색. 메뉴에서는 햇살의 중간 톤이고, 게임 중에는
+       main.js 가 방의 천장·바닥 색으로 바꾼다 — 화면비가 3:5 가 아니어도 그림이 끊겨 보이지 않는다 */
+    background: #3db8f0;
     font-family: var(--font);
     touch-action: none;
     user-select: none; -webkit-user-select: none;
@@ -194,6 +197,17 @@
   #overlay.compact .rtable td, #overlay.compact .rtable th { padding: 5px 7px; font-size: 13px; }
   #overlay.compact .rtable { min-width: 0; }
 
+  /* 스튜디오 스플래시 — 게임이 아니라 퍼블리셔의 자리라 게임 아트 규칙(잉크·크림)을 따르지 않는다.
+     색과 도형은 Studio Mangru 로크업 그대로다 (assets/studio_lockup.png 와 같은 치수). */
+  #splash {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    background: #4a1e6b;
+    transition: opacity .3s ease;
+  }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  #splash svg { width: min(64vw, 44vh, 360px); height: auto; }
+
   /* 짧은 안내 토스트 — 오버레이(z-index 10)보다 위라 타이틀 화면에서도 보인다 */
   #toast {
     /* 22% — 좌하단 FAB 버튼 행(캔버스 바닥에서 54px) 위로 비켜 앉힌다 */
@@ -207,6 +221,40 @@
 </style>
 </head>
 <body>
+<!-- 스튜디오 스플래시. 마크업에 있어야 첫 페인트부터 보인다 (스크립트로 만들면 타이틀이 먼저 번쩍인다).
+     에셋 파일 0개 원칙이라 로크업 이미지를 싣지 않고 같은 치수의 SVG 로 그린다. 글자는 웹폰트가
+     없어 시스템 산세리프이고, textLength 로 원본과 같은 폭에 맞춘다. -->
+<div id="splash" aria-hidden="true">
+  <svg viewBox="265 400 910 770" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#f5f0e6">
+      <rect x="541" y="440" width="357" height="274"/>
+      <!-- 아래 블록은 한 path 로 그린다. 사각형 다섯 개로 나누면 이음매에 실금이 비친다 -->
+      <path d="M541 774H898V845H648V881H791V893H898V1000H541V929H791V893H648V881H541Z"/>
+      <text x="718" y="1127" text-anchor="middle" textLength="826" lengthAdjust="spacing"
+            font-family="'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,sans-serif"
+            font-size="70" font-weight="400">STUDIO MANGRU</text>
+    </g>
+    <rect x="624" y="523" width="191" height="108" fill="#4a1e6b"/>
+    <rect x="624" y="523" width="191" height="108" rx="14" fill="#e8b84b"/>
+  </svg>
+</div>
+<script>
+  /* 1.5초 뒤 걷힌다. 탭하면 바로 걷힌다. 앱(Capacitor)에서는 네이티브 스플래시가 같은 그림을
+     이미 보여 줬으므로 두 번 보이지 않게 바로 치운다. */
+  (function () {
+    var el = document.getElementById('splash');
+    var cap = window.Capacitor;
+    if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) { el.remove(); return; }
+    function hide() {
+      if (!el) return;
+      var s = el; el = null;
+      s.classList.add('hide');
+      setTimeout(function () { s.remove(); }, 320);
+    }
+    el.addEventListener('pointerdown', hide);
+    setTimeout(hide, 1500);
+  })();
+</script>
 <div id="wrap">
   <canvas id="game"></canvas>
   <div id="overlay">

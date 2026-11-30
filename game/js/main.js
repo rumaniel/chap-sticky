@@ -75,6 +75,10 @@ window.ST = window.ST || {};
     setup(shapeId, mapId) {
       this.shape = ST.Shapes.get(shapeId);
       this.map = ST.Materials.get(mapId);
+      // 캔버스 밖 색: 위쪽 절반은 천장, 아래쪽 절반은 바닥. 메뉴가 떠 있는 동안은 UI 가 하늘색으로 덮는다
+      const sc = this.map.scene;
+      this.backdrop = 'linear-gradient(' + sc.ceil + ' 50%, ' + sc.floor[1] + ' 50%)';
+      if (ST.UI && ST.UI.syncBackdrop) ST.UI.syncBackdrop();
       this.buildWallCache();
       this._buildGaugeBand();
       this.state = 'idle';

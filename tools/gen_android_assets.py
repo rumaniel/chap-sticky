@@ -7,7 +7,7 @@
 Pillow 로 충분하다.
 
 사용법:  python tools/gen_android_assets.py
-소스  :  assets/icon.png (1024), assets/icon-foreground.png (1024), assets/splash.png (2732)
+소스  :  assets/icon.png (1024), assets/icon-foreground.png (1024), assets/studio_lockup.png (1440)
 아이콘 소스 2장은 게임 드로잉 코드로 렌더한다 (tools/capture/brand.js).
 """
 import os
@@ -29,6 +29,12 @@ SPLASH_PORT = {'mdpi': (320, 480), 'hdpi': (480, 800), 'xhdpi': (720, 1280),
 # drawable-land-* 는 절대 표시되지 않으면서 APK 만 2MB 넘게 불린다.
 
 BACKGROUND = '#45BFF5'  # 적응형 아이콘 배경 (단색이어야 마스크·패럴랙스가 자연스럽다). 메뉴 햇살의 밝은 띠 색
+
+# 스플래시는 게임이 아니라 스튜디오의 자리다. 색과 로크업은 Studio Mangru 공용 브랜드이고
+# capacitor.config.json 의 SplashScreen.backgroundColor · game/index.html 의 #splash 와 같아야 한다.
+SPLASH_BACKGROUND = '#4A1E6B'
+SPLASH_SRC = 2732
+SPLASH_LOCKUP = 1800
 
 written = []
 
@@ -68,10 +74,27 @@ def cover(im, w, h):
     return im.crop((left, top, left + w, top + h))
 
 
+def build_splash():
+    """스튜디오 로크업(1440 투명)을 스튜디오 보라 위 2732 정사각에 앉힌다.
+
+    밀도별 스플래시는 이 정사각을 세로 비율로 가운데 잘라 쓴다(CENTER_CROP). 가장 좁은
+    비율(2:3)에서 보이는 폭이 1821px 이라, 로크업을 1800 으로 키우면 글자(폭의 57%)가
+    1032px 로 그 안에 여유 있게 들어간다.
+    """
+    lockup = load('studio_lockup.png')
+    if lockup.size != (1440, 1440):
+        sys.exit('studio_lockup.png 크기가 1440x1440 이 아니다: %s' % (lockup.size,))
+    canvas = Image.new('RGBA', (SPLASH_SRC, SPLASH_SRC), SPLASH_BACKGROUND)
+    lockup = lockup.resize((SPLASH_LOCKUP, SPLASH_LOCKUP), Image.LANCZOS)
+    off = (SPLASH_SRC - SPLASH_LOCKUP) // 2
+    canvas.alpha_composite(lockup, (off, off))
+    return canvas.convert('RGB')
+
+
 def main():
     icon = load('icon.png')
     fg = load('icon-foreground.png')
-    splash = load('splash.png').convert('RGB')
+    splash = build_splash()
 
     for dpi, n in ICON_DPI.items():
         sq = icon.resize((n, n), Image.LANCZOS)
