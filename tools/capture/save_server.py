@@ -41,6 +41,8 @@ def target_dir(name, lang=''):
         return os.path.join(ROOT, 'marketing', 'itchio', lang)
     if name.startswith('play_'):
         return os.path.join(ROOT, 'marketing', 'googleplay', lang)
+    if name.startswith('ach_'):  # Play 게임즈 콘솔에 올릴 업적 아이콘 (언어 무관)
+        return os.path.join(ROOT, 'marketing', 'googleplay', 'achievements')
     if name.startswith('yt_'):  # YouTube 섬네일 — 트레일러 옆에 둔다
         return os.path.join(ROOT, 'marketing', 'trailer', lang or 'en')
     if name.startswith('frame_'):  # GIF 프레임 (make_gif.py 가 묶는다, 커밋 안 함)

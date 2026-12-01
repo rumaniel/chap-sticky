@@ -160,5 +160,113 @@ window.ST = window.ST || {};
       '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + SVG[name] + '</svg>';
   }
 
-  ST.Art = { C, FONT, font, text, rr, pill, bar, starPath, icon, svg };
+  // ---------- 업적 아이콘 ----------
+  /* 업적마다 그림 하나. 100×100 단위 좌표로 그리고 size 로 키운다 — 게임 안(작은 원)과
+   * Play 게임즈 콘솔(512 PNG, tools/capture/brand.js)이 같은 함수를 쓴다.
+   * Play 게임즈는 알림에서 아이콘을 원으로 자르므로 그림은 가운데 반경 40 안에 둔다.
+   * 미달성 회색판은 Play 게임즈가 만들고, 게임 안에서는 CSS 필터로 뺀다. 글자는 숫자만 쓴다 */
+  const ACH_BG = {
+    FIRST_STICK: [C.blue, C.blueHi], GLASS: [C.violet, C.violetHi], OCTO: [C.yellow, C.yellowHi],
+    FRIDGE: ['#3fbfa8', '#a5ecdf'], STAR: [C.violetLip, C.violet], HOLD_10: [C.green, C.greenHi],
+    HOLD_15: [C.red, C.redHi], CURVE_15: [C.blueLip, C.blue], PERFECT_15: ['#ff9a3c', C.yellow],
+    SPOT_R3: [C.pink, '#ffc0d8'], PARTY_8: [C.violet, C.violetHi], ALL_MAPS: [C.yellow, C.yellowHi],
+  };
+  function inkPen(ctx, lw) { ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.lineJoin = ctx.lineCap = 'round'; }
+  function achToy(ctx, id, x, y, S, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot || 0);
+    ST.Shapes.get(id).draw(ctx, S, { mood: 'excited', t: 1.3, wob: 0.2 });
+    ctx.restore();
+  }
+  function achDisc(ctx, x, y, r, fill, lw) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    inkPen(ctx, lw); ctx.stroke();
+  }
+  function achWatch(ctx, n) {
+    inkPen(ctx, 5);
+    rr(ctx, 43, 12, 14, 14, 4); ctx.fillStyle = C.cream; ctx.fill(); ctx.stroke();   // 꼭지
+    achDisc(ctx, 50, 56, 29, '#fff', 5);
+    text(ctx, n, 50, 68, { size: 33, fill: C.ink, ink: null });
+  }
+  const ACH_DRAW = {
+    FIRST_STICK(ctx) { achToy(ctx, 'man', 51, 49, 34, -0.08); },
+    OCTO(ctx) { achToy(ctx, 'octo', 50, 50, 36, -0.15); },
+    STAR(ctx) { achToy(ctx, 'star', 50, 52, 32, 0.12); },
+    GLASS(ctx) {
+      inkPen(ctx, 5);
+      rr(ctx, 22, 22, 56, 56, 8); ctx.fillStyle = '#d9f1ff'; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(50, 22); ctx.lineTo(50, 78); ctx.moveTo(22, 50); ctx.lineTo(78, 50); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(29, 40); ctx.lineTo(40, 29); ctx.moveTo(58, 71); ctx.lineTo(71, 58); ctx.stroke();
+    },
+    FRIDGE(ctx) {
+      inkPen(ctx, 5);
+      rr(ctx, 29, 15, 42, 70, 9); ctx.fillStyle = '#fdf6e8'; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(29, 42); ctx.lineTo(71, 42);
+      ctx.moveTo(63, 25); ctx.lineTo(63, 33); ctx.moveTo(63, 51); ctx.lineTo(63, 63); ctx.stroke();
+      achDisc(ctx, 40, 28, 4.5, C.red, 2.5);
+      achDisc(ctx, 42, 58, 4.5, C.yellow, 2.5);
+      achDisc(ctx, 52, 70, 4.5, C.blue, 2.5);
+    },
+    HOLD_10(ctx) { achWatch(ctx, '10'); },
+    HOLD_15(ctx) { achWatch(ctx, '15'); },
+    CURVE_15(ctx) {
+      const path = () => { ctx.beginPath(); ctx.moveTo(22, 76); ctx.quadraticCurveTo(26, 22, 68, 32); };
+      inkPen(ctx, 16); path(); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; path(); ctx.stroke();
+      achDisc(ctx, 70, 33, 13, C.green, 4.5);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.ellipse(66, 28, 4, 2.6, -0.6, 0, Math.PI * 2); ctx.fill();
+    },
+    PERFECT_15(ctx) {
+      achDisc(ctx, 50, 50, 32, '#fff', 5);
+      achDisc(ctx, 50, 50, 21, C.red, 4);
+      achDisc(ctx, 50, 50, 10.5, '#fff', 4);
+      starPath(ctx, 50, 50, 8, 0.5); inkPen(ctx, 3); ctx.stroke(); ctx.fillStyle = C.yellow; ctx.fill();
+    },
+    SPOT_R3(ctx) {
+      [[50, 31], [30, 65], [70, 65]].forEach(([x, y]) => {
+        starPath(ctx, x, y, 17, 0.52); inkPen(ctx, 6); ctx.stroke(); ctx.fillStyle = C.yellowHi; ctx.fill();
+      });
+    },
+    PARTY_8(ctx) {
+      inkPen(ctx, 3);
+      ctx.beginPath();
+      ctx.moveTo(33, 56); ctx.quadraticCurveTo(40, 70, 44, 86);
+      ctx.moveTo(67, 56); ctx.quadraticCurveTo(60, 70, 56, 86);
+      ctx.moveTo(50, 54); ctx.lineTo(50, 87);
+      ctx.stroke();
+      const balloon = (x, y, rx, ry, fill) => {
+        ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fill; ctx.fill(); inkPen(ctx, 4); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath(); ctx.ellipse(x - rx * 0.35, y - ry * 0.4, rx * 0.22, ry * 0.16, -0.6, 0, Math.PI * 2); ctx.fill();
+      };
+      balloon(32, 40, 14, 17, C.pink);
+      balloon(68, 40, 14, 17, C.blue);
+      balloon(50, 34, 15, 19, C.yellow);
+    },
+    ALL_MAPS(ctx) {
+      // 벽 4종의 색 (materials.js 의 벽면과 같은 계열): 거실 · 칠판 · 유리창 · 냉장고
+      [[19, 19, '#f4b584'], [52, 19, '#3f7a5c'], [19, 52, '#bfe6ff'], [52, 52, '#fdf6e8']].forEach(([x, y, fill]) => {
+        inkPen(ctx, 4.5);
+        rr(ctx, x, y, 29, 29, 6); ctx.fillStyle = fill; ctx.fill(); ctx.stroke();
+      });
+    },
+  };
+  function achIcon(ctx, id, size) {
+    const bg = ACH_BG[id];
+    ctx.save();
+    ctx.scale(size / 100, size / 100);
+    ctx.fillStyle = bg[0];
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.fillStyle = bg[1];
+    ctx.beginPath(); ctx.arc(50, 50, 41, 0, Math.PI * 2); ctx.fill();
+    ACH_DRAW[id](ctx);
+    ctx.restore();
+  }
+
+  ST.Art = { C, FONT, font, text, rr, pill, bar, starPath, icon, svg, achIcon };
 })();
