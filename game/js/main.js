@@ -16,18 +16,18 @@ window.ST = window.ST || {};
     const vv = window.visualViewport;
     const box = wrap ? wrap.getBoundingClientRect() : null;
     const vw = box && box.width > 0
-      ? Math.round(box.width)
+      ? box.width
       : (vv ? Math.round(vv.width) : window.innerWidth);
     const vh = box && box.height > 0
-      ? Math.round(box.height)
+      ? box.height
       : (vv ? Math.round(vv.height) : window.innerHeight);
     if (ST.view.locked) return; // 캡처 도구가 캔버스를 직접 잡고 있다 (tools/capture)
     if (!(vw > 0 && vh > 0)) return; // 아직 안 보이는 iframe/pane — 0 으로 나누면 여백이 무한대가 된다
     // 배율은 480×800 이 다 들어가는 값 그대로, 캔버스는 화면 전체. 남는 쪽으로 방이 더 보인다
     const fit = ST.View.fit(vw, vh);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.style.width = vw + 'px';
-    canvas.style.height = vh + 'px';
+    // 캔버스는 CSS 로 #wrap 을 꽉 채운다 (index.html #game). #wrap 이 소수 px 일 때 반올림한 크기를 주면
+    // 가장자리에 바탕색이 반 픽셀 비친다 — 그래서 여기서는 픽셀 버퍼 크기만 정한다
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
     const changed = fit.ox !== ST.view.ox || fit.oy !== ST.view.oy;
@@ -36,6 +36,8 @@ window.ST = window.ST || {};
     ST.view.oy = fit.oy;
     // 보이는 영역이 달라졌으면 방 캐시를 다음 프레임에 다시 굽는다 (드래그 리사이즈 중 한 프레임에 한 번)
     if (changed && ST.Game) ST.Game.sceneDirty = true;
+    // 쥐고 있는 중에 여백이 바뀌면 가상 좌표가 그만큼 튄다 — 그 점프가 플릭으로 읽히지 않게 표본을 버린다
+    if (changed && ST.Input && ST.Input.dropSamples) ST.Input.dropSamples();
     const padX = Math.round(fit.ox * fit.s), padY = Math.round(fit.oy * fit.s);
     const ov = document.getElementById('overlay');
     ov.style.setProperty('--padx', padX + 'px');
@@ -83,7 +85,7 @@ window.ST = window.ST || {};
     setup(shapeId, mapId) {
       this.shape = ST.Shapes.get(shapeId);
       this.map = ST.Materials.get(mapId);
-      // 캔버스 밖 색: 위쪽 절반은 천장, 아래쪽 절반은 바닥. 메뉴가 떠 있는 동안은 UI 가 하늘색으로 덮는다
+      // 캔버스 밖(노치·제스처바 뒤) 색: 위쪽 절반은 천장, 아래쪽 절반은 바닥. 메뉴가 떠 있는 동안은 UI 가 하늘색으로 덮는다
       const sc = this.map.scene;
       this.backdrop = 'linear-gradient(' + sc.ceil + ' 50%, ' + sc.floor[1] + ' 50%)';
       if (ST.UI && ST.UI.syncBackdrop) ST.UI.syncBackdrop();
@@ -281,10 +283,11 @@ window.ST = window.ST || {};
       c.clip();
       c.fillRect(X0, B, FW, 26);
       c.restore();
-      g = c.createLinearGradient(0, b.y1 - 150, 0, b.y1);
+      // 지금 자리(가상 y 650~)에서 시작해 보이는 하단까지 이어진다 — 긴 화면에서도 조작 영역이 같은 만큼 눌린다
+      g = c.createLinearGradient(0, v.h - 150, 0, b.y1);
       g.addColorStop(0, 'rgba(51,32,77,0)'); g.addColorStop(1, 'rgba(51,32,77,0.28)');
       c.fillStyle = g;
-      c.fillRect(X0, b.y1 - 150, FW, 150 + PAD);
+      c.fillRect(X0, v.h - 150, FW, b.y1 - v.h + 150 + PAD);
       // 모서리 이음선
       c.strokeStyle = P.seam; c.lineWidth = 2; c.lineCap = 'round';
       c.beginPath();

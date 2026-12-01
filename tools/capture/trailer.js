@@ -690,7 +690,7 @@
   }
 
   ST.I18N.setLang(lang0);
-  window.dispatchEvent(new Event('resize'));
+  ST.view.locked = false; window.dispatchEvent(new Event('resize'));
   log.push('music=' + MUSIC + ', frames=' + n + ' (' + dur.toFixed(1) + 's), sound events=' + events.length + ', wav: ' + wavNote);
   log.push('이 페이지의 게임 소리는 새로 고칠 때까지 나지 않는다 (오디오가 오프라인 렌더에 묶였다)');
   window.__trailerLog = log;

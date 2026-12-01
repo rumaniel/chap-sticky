@@ -50,7 +50,7 @@ window.ST = window.ST || {};
         P.at(c, room.floor(0.12, 0.57), (k) => S.floorLamp(k, { shade: coral, pole: wood }), 1.15); // 키가 커서 앞줄에 (벽에 머리가 잘린다)
         P.at(c, room.floor(0.85, 0.7), (k) => S.box(k, { box: wood, rim: cream, stuff: [coral, creamD] }), 1.1);
         P.at(c, room.floor(0.14, 1.2), (k) => S.sofa(k, { body: cream, dark: creamD, cushion: coral }), 1.2);
-        P.at(c, room.floor(0.86, 1.2), (k) => S.plant(k, { pot: wood, potDark: '#b0763f', leaf: coral, leafDark: coralD }), 1.7);
+        P.at(c, room.floor(0.86, 1.3), (k) => S.plant(k, { pot: wood, potDark: '#b0763f', leaf: coral, leafDark: coralD }), 1.7); // 3:5 화면에 잎이 안 걸치게 v 1.3
       },
       spots: [
         { x: 0.32, y: 0.70, r: 0.055, bonus: 150, icon: '★' },
@@ -183,7 +183,7 @@ window.ST = window.ST || {};
         P.at(c, room.floor(0.83, 0.58), (k) => S.cactus(k, { pot: lav, cactus: leaf, dark: leafD }), 1.3);
         P.at(c, room.floor(0.9, 0.7), (k) => S.cactus(k, { pot: blue, cactus: leafD, dark: leaf }), 1.2);
         P.at(c, room.floor(0.18, 1.2), (k) => S.boots(k, { boot: blue, sole: lavD }), 1.5);
-        P.at(c, room.floor(0.84, 1.2), (k) => S.plant(k, { pot: blue, potDark: blueD, leaf, leafDark: leafD }), 1.8);
+        P.at(c, room.floor(0.84, 1.32), (k) => S.plant(k, { pot: blue, potDark: blueD, leaf, leafDark: leafD }), 1.8);
       },
       spots: [
         { x: 0.34, y: 0.82, r: 0.055, bonus: 200, icon: '🐦' },

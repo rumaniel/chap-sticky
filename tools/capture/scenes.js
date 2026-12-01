@@ -113,7 +113,7 @@
   ST.I18N.setLang(lang0);
 
   // 원래 크기로
-  window.dispatchEvent(new Event('resize'));
+  ST.view.locked = false; window.dispatchEvent(new Event('resize'));
   ST.Modes.toTitle && ST.Modes.toTitle();
   window.__scenesLog = log;
   return log;

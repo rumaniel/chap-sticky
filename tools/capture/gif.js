@@ -70,7 +70,7 @@
   }
   ST.I18N.setLang(lang0);
 
-  window.dispatchEvent(new Event('resize'));
+  ST.view.locked = false; window.dispatchEvent(new Event('resize'));
   window.__gifLog = log;
   return log;
 })();
