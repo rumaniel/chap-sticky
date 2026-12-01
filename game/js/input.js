@@ -53,6 +53,9 @@ window.ST = window.ST || {};
       }
     },
 
+    /* 화면 여백이 바뀌어 가상 좌표가 튀었다 (main.js resize) — 쥔 상태는 두고 속도 표본만 버린다 */
+    dropSamples() { samples.length = 0; },
+
     _reset() {
       holding = false; this.holding = false;
       samples.length = 0;
@@ -62,11 +65,7 @@ window.ST = window.ST || {};
     },
 
     _toVirtual(e) {
-      const r = ST.canvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - r.left) / r.width) * ST.view.w,
-        y: ((e.clientY - r.top) / r.height) * ST.view.h,
-      };
+      return ST.View.toVirtual(e.clientX, e.clientY, ST.canvas.getBoundingClientRect(), ST.view);
     },
 
     _centroid(now) {

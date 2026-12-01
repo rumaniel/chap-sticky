@@ -6,9 +6,9 @@ window.ST = window.ST || {};
   const ctx = canvas.getContext('2d');
   ST.canvas = canvas;
   ST.ctx = ctx;
-  ST.view = { w: 480, h: 800, cx: 240, scale: 1 };
+  ST.view = { w: 480, h: 800, cx: 240, scale: 1, ox: 0, oy: 0 };
 
-  // ---------------- 뷰포트 (레터박스 contain) ----------------
+  // ---------------- 뷰포트 (화면 전체, 480×800 은 가운데 — view.js) ----------------
   const wrap = document.getElementById('wrap');
   function resize() {
     // #wrap 은 safe-area-inset 만큼 물러나 있다. 그 실측 박스를 기준으로 잡으면
@@ -16,30 +16,40 @@ window.ST = window.ST || {};
     const vv = window.visualViewport;
     const box = wrap ? wrap.getBoundingClientRect() : null;
     const vw = box && box.width > 0
-      ? Math.round(box.width)
+      ? box.width
       : (vv ? Math.round(vv.width) : window.innerWidth);
     const vh = box && box.height > 0
-      ? Math.round(box.height)
+      ? box.height
       : (vv ? Math.round(vv.height) : window.innerHeight);
-    const scale = Math.min(vw / ST.view.w, vh / ST.view.h);
-    const cw = Math.round(ST.view.w * scale), chh = Math.round(ST.view.h * scale);
+    if (ST.view.locked) return; // 캡처 도구가 캔버스를 직접 잡고 있다 (tools/capture)
+    if (!(vw > 0 && vh > 0)) return; // 아직 안 보이는 iframe/pane — 0 으로 나누면 여백이 무한대가 된다
+    // 배율은 480×800 이 다 들어가는 값 그대로, 캔버스는 화면 전체. 남는 쪽으로 방이 더 보인다
+    const fit = ST.View.fit(vw, vh);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.style.width = cw + 'px';
-    canvas.style.height = chh + 'px';
-    canvas.width = Math.round(cw * dpr);
-    canvas.height = Math.round(chh * dpr);
-    ST.view.scale = scale * dpr;
+    // 캔버스는 CSS 로 #wrap 을 꽉 채운다 (index.html #game). #wrap 이 소수 px 일 때 반올림한 크기를 주면
+    // 가장자리에 바탕색이 반 픽셀 비친다 — 그래서 여기서는 픽셀 버퍼 크기만 정한다
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    const changed = fit.ox !== ST.view.ox || fit.oy !== ST.view.oy;
+    ST.view.scale = fit.s * dpr;
+    ST.view.ox = fit.ox;
+    ST.view.oy = fit.oy;
+    // 보이는 영역이 달라졌으면 방 캐시를 다음 프레임에 다시 굽는다 (드래그 리사이즈 중 한 프레임에 한 번)
+    if (changed && ST.Game) ST.Game.sceneDirty = true;
+    // 쥐고 있는 중에 여백이 바뀌면 가상 좌표가 그만큼 튄다 — 그 점프가 플릭으로 읽히지 않게 표본을 버린다
+    if (changed && ST.Input && ST.Input.dropSamples) ST.Input.dropSamples();
+    const padX = Math.round(fit.ox * fit.s), padY = Math.round(fit.oy * fit.s);
     const ov = document.getElementById('overlay');
-    ov.style.width = cw + 'px';
-    ov.style.height = chh + 'px';
-    ov.classList.toggle('compact', chh < 700); // index.html 의 #overlay.compact 규칙
-    // FAB 버튼(사운드/언어)을 캔버스 좌하단에 정렬 — 우하단은 itch 임베드 전체화면 버튼과 겹침
-    const left = Math.round((vw - cw) / 2), top = Math.round((vh - chh) / 2);
+    ov.style.setProperty('--padx', padX + 'px');
+    ov.style.setProperty('--pady', padY + 'px');
+    ov.classList.toggle('compact', ST.view.h * fit.s < 700); // index.html 의 #overlay.compact 규칙
+    // FAB 버튼(사운드/언어)을 480×800 영역의 좌하단에 정렬 — 우하단은 itch 임베드 전체화면 버튼과 겹침
+    const bottom = Math.round((fit.oy + ST.view.h) * fit.s);
     const snd = document.getElementById('sndToggle');
     const lng = document.getElementById('langToggle');
     // 가로 배치 — 세로 스택은 위 버튼이 파워 게이지 하단(가상 y~700)을 침범
-    if (snd) { snd.style.left = (left + 10) + 'px'; snd.style.top = (top + chh - 54) + 'px'; }
-    if (lng) { lng.style.left = (left + 64) + 'px'; lng.style.top = (top + chh - 54) + 'px'; }
+    if (snd) { snd.style.left = (padX + 10) + 'px'; snd.style.top = (bottom - 54) + 'px'; }
+    if (lng) { lng.style.left = (padX + 64) + 'px'; lng.style.top = (bottom - 54) + 'px'; }
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 100));
@@ -75,7 +85,7 @@ window.ST = window.ST || {};
     setup(shapeId, mapId) {
       this.shape = ST.Shapes.get(shapeId);
       this.map = ST.Materials.get(mapId);
-      // 캔버스 밖 색: 위쪽 절반은 천장, 아래쪽 절반은 바닥. 메뉴가 떠 있는 동안은 UI 가 하늘색으로 덮는다
+      // 캔버스 밖(노치·제스처바 뒤) 색: 위쪽 절반은 천장, 아래쪽 절반은 바닥. 메뉴가 떠 있는 동안은 UI 가 하늘색으로 덮는다
       const sc = this.map.scene;
       this.backdrop = 'linear-gradient(' + sc.ceil + ' 50%, ' + sc.floor[1] + ' 50%)';
       if (ST.UI && ST.UI.syncBackdrop) ST.UI.syncBackdrop();
@@ -213,41 +223,50 @@ window.ST = window.ST || {};
     },
 
     /* 벽 바깥 — 천장·옆벽·바닥을 방 상자처럼 그려 한 장으로 굳힌다 (프레임마다 그리면
-     * 체크 바닥만 50면). 벽 사각형과 화면 모서리를 이은 선이 원근을 만든다. */
+     * 체크 바닥만 50면). 벽 모서리에서 뻗는 이음선 네 줄이 원근을 만든다 (room.js).
+     * 화면이 3:5 가 아니면 보이는 영역(ST.View.bounds)이 넓어지고, 같은 이음선을 그만큼 더 늘린다. */
     buildSceneCache() {
       const v = ST.view, r = this.wallRect, Q = 2;
       const P = this.map.scene;
-      const cv = document.createElement('canvas');
+      const b = ST.View.bounds(v);
+      const room = ST.Room.make(r, b);
+      this.room = room;
       const PAD = SCENE_PAD; // 화면 밖 여백 — 셰이크로 흔들려도 가장자리가 비지 않게
-      cv.width = (v.w + PAD * 2) * Q; cv.height = (v.h + PAD * 2) * Q;
+      const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+      const cv = document.createElement('canvas');
+      cv.width = Math.round((bw + PAD * 2) * Q); cv.height = Math.round((bh + PAD * 2) * Q);
       const c = cv.getContext('2d');
       c.scale(Q, Q);
-      c.translate(PAD, PAD);
+      c.translate(PAD - b.x0, PAD - b.y0);
       const L = r.x, Rr = r.x + r.w, Tp = r.y, B = r.y + r.h;
-      const OUT = 60;
+      const X0 = b.x0 - PAD, FW = bw + PAD * 2;
+      // 이음선 끝 — 보이는 영역(+여백)을 넉넉히 벗어난 곳
+      const tC = room.tMaxCeil * 1.3 + 0.5, tS = room.tMaxSide * 1.3 + 0.5;
+      const cl = room.ceil(0, tC), cr = room.ceil(1, tC);
+      const fl = room.sideL(tS, 1), fr = room.sideR(tS, 1);
+      // 옆벽 (천장보다 한 톤 깊게) — 바탕 전체. 그 위에 천장과 바닥을 얹는다
+      c.fillStyle = P.side;
+      c.fillRect(X0, b.y0 - PAD, FW, bh + PAD * 2);
       // 천장
       c.fillStyle = P.ceil;
-      c.fillRect(-OUT, -OUT, v.w + OUT * 2, Tp + OUT);
-      // 옆벽 (천장보다 한 톤 깊게)
-      c.fillStyle = P.side;
       c.beginPath();
-      c.moveTo(-OUT, -OUT); c.lineTo(L, Tp); c.lineTo(L, B); c.lineTo(-OUT, v.h); c.closePath();
-      c.moveTo(v.w + OUT, -OUT); c.lineTo(Rr, Tp); c.lineTo(Rr, B); c.lineTo(v.w + OUT, v.h); c.closePath();
+      c.moveTo(cl.x, cl.y); c.lineTo(L, Tp); c.lineTo(Rr, Tp); c.lineTo(cr.x, cr.y); c.closePath();
       c.fill();
       // 바닥 — 원근 체크. 열은 소실 방향으로 모이고 행은 가까울수록 넓다
       const COLS = 8, ROWS = 6;
-      const xa = (i, k) => {
-        const top = L + (r.w * i) / COLS, bot = -OUT + ((v.w + OUT * 2) * i) / COLS;
-        return top + (bot - top) * k;
-      };
-      const ya = (j) => B + (v.h - B) * Math.pow(j / ROWS, 1.7);
-      for (let j = 0; j < ROWS; j++) {
-        const k0 = (ya(j) - B) / (v.h - B), k1 = (ya(j + 1) - B) / (v.h - B);
+      c.fillStyle = P.floor[1];
+      c.beginPath();
+      c.moveTo(L, B); c.lineTo(Rr, B); c.lineTo(fr.x, fr.y); c.lineTo(fl.x, fl.y); c.closePath();
+      c.fill();
+      const rows = Math.ceil(room.vMax * 1.15 * ROWS) + 1; // 여백까지 덮게 넉넉히
+      for (let j = 0; j < rows; j++) {
         for (let i = 0; i < COLS; i++) {
+          const p00 = room.floor(i / COLS, j / ROWS), p10 = room.floor((i + 1) / COLS, j / ROWS);
+          const p11 = room.floor((i + 1) / COLS, (j + 1) / ROWS), p01 = room.floor(i / COLS, (j + 1) / ROWS);
           c.fillStyle = P.floor[(i + j) % 2];
           c.beginPath();
-          c.moveTo(xa(i, k0), ya(j)); c.lineTo(xa(i + 1, k0), ya(j));
-          c.lineTo(xa(i + 1, k1), ya(j + 1) + 0.5); c.lineTo(xa(i, k1), ya(j + 1) + 0.5);
+          c.moveTo(p00.x, p00.y); c.lineTo(p10.x, p10.y);
+          c.lineTo(p11.x, p11.y + 0.5); c.lineTo(p01.x, p01.y + 0.5);
           c.fill();
         }
       }
@@ -255,16 +274,23 @@ window.ST = window.ST || {};
       let g = c.createLinearGradient(0, B, 0, B + 26);
       g.addColorStop(0, 'rgba(51,32,77,0.3)'); g.addColorStop(1, 'rgba(51,32,77,0)');
       c.fillStyle = g;
-      c.fillRect(-OUT, B, v.w + OUT * 2, 26);
-      g = c.createLinearGradient(0, v.h - 150, 0, v.h);
+      // 그늘은 바닥에만 진다 — 넓은 화면에서 옆벽을 가로지르는 띠가 되지 않게 바닥 모양으로 자른다
+      c.save();
+      c.beginPath();
+      c.moveTo(L, B); c.lineTo(Rr, B); c.lineTo(fr.x, fr.y); c.lineTo(fl.x, fl.y); c.closePath();
+      c.clip();
+      c.fillRect(X0, B, FW, 26);
+      c.restore();
+      // 지금 자리(가상 y 650~)에서 시작해 보이는 하단까지 이어진다 — 긴 화면에서도 조작 영역이 같은 만큼 눌린다
+      g = c.createLinearGradient(0, v.h - 150, 0, b.y1);
       g.addColorStop(0, 'rgba(51,32,77,0)'); g.addColorStop(1, 'rgba(51,32,77,0.28)');
       c.fillStyle = g;
-      c.fillRect(-OUT, v.h - 150, v.w + OUT * 2, 150);
+      c.fillRect(X0, v.h - 150, FW, b.y1 - v.h + 150 + PAD);
       // 모서리 이음선
       c.strokeStyle = P.seam; c.lineWidth = 2; c.lineCap = 'round';
       c.beginPath();
-      c.moveTo(-OUT, -OUT); c.lineTo(L, Tp); c.moveTo(v.w + OUT, -OUT); c.lineTo(Rr, Tp);
-      c.moveTo(L, B); c.lineTo(-OUT, v.h); c.moveTo(Rr, B); c.lineTo(v.w + OUT, v.h);
+      c.moveTo(cl.x, cl.y); c.lineTo(L, Tp); c.moveTo(cr.x, cr.y); c.lineTo(Rr, Tp);
+      c.moveTo(L, B); c.lineTo(fl.x, fl.y); c.moveTo(Rr, B); c.lineTo(fr.x, fr.y);
       c.stroke();
       // 던지는 자리 표시
       c.setLineDash([9, 8]);
@@ -274,8 +300,9 @@ window.ST = window.ST || {};
       c.stroke();
       c.setLineDash([]);
       this.sceneCache = cv;
+      this.sceneBox = { x: b.x0 - PAD, y: b.y0 - PAD, w: bw + PAD * 2, h: bh + PAD * 2 };
+      this.sceneDirty = false;
     },
-
     /* 보너스 스팟 아이콘 — 무테 벡터 (캐릭터와 동일한 소프트 스타일). 칠판 텍스트는 분필 낙서 유지 */
     _spotIcon(c, icon, x, y, rad) {
       const s = rad * 0.62;
@@ -723,14 +750,17 @@ window.ST = window.ST || {};
       const T = ST.Physics.TUNE;
       const v = ST.view;
       ctx.save();
-      ctx.setTransform(v.scale, 0, 0, v.scale, 0, 0);
+      if (this.sceneDirty && this.map) this.buildSceneCache();
+      // 480×800 은 화면 가운데. 바깥(ox·oy)은 방이 더 보이는 곳이다
+      ctx.setTransform(v.scale, 0, 0, v.scale, v.ox * v.scale, v.oy * v.scale);
       ctx.translate(ST.FX.shakeX, ST.FX.shakeY);
 
       const A = ST.Art;
       if (this.map) {
         const r = this.wallRect;
         // 방 (천장·옆벽·바닥) → 벽 → 벽 테두리
-        ctx.drawImage(this.sceneCache, -SCENE_PAD, -SCENE_PAD, v.w + SCENE_PAD * 2, v.h + SCENE_PAD * 2);
+        const sb = this.sceneBox;
+        ctx.drawImage(this.sceneCache, sb.x, sb.y, sb.w, sb.h);
         ctx.drawImage(this.wallCache, r.x, r.y, r.w, r.h);
         ctx.strokeStyle = A.C.ink;
         ctx.lineWidth = 3.5;
@@ -754,7 +784,7 @@ window.ST = window.ST || {};
         }
       } else {
         ctx.fillStyle = A.C.ink;
-        ctx.fillRect(-20, -20, v.w + 40, v.h + 40);
+        ctx.fillRect(-v.ox - 20, -v.oy - 20, v.w + v.ox * 2 + 40, v.h + v.oy * 2 + 40);
       }
 
       // ---- 파티 동시 시뮬: 전원 찐득이 ----

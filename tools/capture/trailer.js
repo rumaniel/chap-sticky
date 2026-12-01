@@ -66,6 +66,7 @@
   ST.I18N.setLang(LANG);
   cv.width = GW; cv.height = GH;
   ST.view.scale = VS;
+  ST.view.ox = ST.view.oy = 0; ST.view.locked = true; // 창 크기와 무관하게 480×800 만 찍는다 (main.js resize 가 건드리지 않게)
 
   // ── 수학 ──────────────────────────────────────────────────────────────
   const c01 = (t) => Math.max(0, Math.min(1, t));
@@ -689,7 +690,7 @@
   }
 
   ST.I18N.setLang(lang0);
-  window.dispatchEvent(new Event('resize'));
+  ST.view.locked = false; window.dispatchEvent(new Event('resize'));
   log.push('music=' + MUSIC + ', frames=' + n + ' (' + dur.toFixed(1) + 's), sound events=' + events.length + ', wav: ' + wavNote);
   log.push('이 페이지의 게임 소리는 새로 고칠 때까지 나지 않는다 (오디오가 오프라인 렌더에 묶였다)');
   window.__trailerLog = log;

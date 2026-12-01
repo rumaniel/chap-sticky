@@ -22,6 +22,7 @@
     const frames = [], states = [];
     cv.width = W; cv.height = H;
     ST.view.scale = W / 480;
+    ST.view.ox = ST.view.oy = 0; ST.view.locked = true; // 창 크기와 무관하게 480×800 만 찍는다 (main.js resize 가 건드리지 않게)
     ST.Modes.startPractice('man', 'room', 5);
     G.banner = null; G.hintT = 0; G._ghostOn = false;
     ST.FX.clear();
@@ -69,7 +70,7 @@
   }
   ST.I18N.setLang(lang0);
 
-  window.dispatchEvent(new Event('resize'));
+  ST.view.locked = false; window.dispatchEvent(new Event('resize'));
   window.__gifLog = log;
   return log;
 })();
