@@ -75,6 +75,8 @@ window.ST = window.ST || {};
 
     tickHold(ts, st, dt) {
       const mult = this.ringMult(st.map, st.x, st.y);
+      // 벽에서 떨어져 구르는 동안(크롤 v3 의 tumble)은 버티는 게 아니다 — 시간도 점수도 세지 않는다
+      if (st.phase === 'tumble') return mult;
       ts.holdScore += HOLD_RATE * mult * dt;
       ts.holdTime = st.holdTime;
       // 보너스 스팟 진입

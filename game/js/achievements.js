@@ -22,7 +22,9 @@ window.ST = window.ST || {};
     { id: 'FRIDGE', test: (s, e) => e >= ST.Materials.get('fridge').unlock },
     { id: 'STAR', test: (s, e) => e >= ST.Shapes.get('star').unlock },
     { id: 'HOLD_10', test: (s) => s.bestHold >= 10 },
-    { id: 'HOLD_15', hidden: true, test: (s) => s.bestHold >= 15 },
+    // id 는 HOLD_15 지만 문턱은 20초다. 크롤 v3 에서 버티기 분포가 넓어져 15초가 흔해졌다 (칠판×찐득맨 19%).
+    // "문어찐득이 사실상 필수"라는 뜻을 지키려고 올렸다 (20초: 찐득맨 1%, 문어 7%). id 는 세이브에 남아 있어 그대로 둔다
+    { id: 'HOLD_15', hidden: true, test: (s) => s.bestHold >= 20 },
     { id: 'CURVE_15', steps: 15, value: (s) => s.curves },
     { id: 'PERFECT_15', steps: 15, value: (s) => s.perfects },
     { id: 'SPOT_R3', test: (s) => s.spotsBest >= 3 },

@@ -11,7 +11,7 @@
 | `ach_FRIDGE.png` | 냉장고 습격 | 냉장고와 자석 |
 | `ach_STAR.png` | 별의 순간 | 별찐득 |
 | `ach_HOLD_10.png` | 10초의 벽 | 초시계 10 |
-| `ach_HOLD_15.png` | 요지부동 (히든) | 초시계 15 |
+| `ach_HOLD_15.png` | 요지부동 (히든, 20초) | 초시계 20 |
 | `ach_CURVE_15.png` | 커브 마스터 | 휘는 궤적 |
 | `ach_PERFECT_15.png` | 찰떡같이 | 과녁 한가운데 별 |
 | `ach_SPOT_R3.png` | 스팟 헌터 | 별 셋 |

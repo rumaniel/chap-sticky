@@ -13,6 +13,7 @@
  *   node tools/sim/crawl.js v3 400 60 PIVOT,CHAIN    v3 스위치를 이것만 켠다
  *   node tools/sim/crawl.js v3 400 60 all avg COST=0.3,CATCH=0.5   v3 수치를 바꿔 본다 (튜닝용)
  *   마지막 인자로 조합을 고른다: chalk:man,room:octo
+ *   node tools/sim/crawl.js sum 400 60 all avg PACE=1.8     조합별 점수 비율(v3/v2)과 버티기 문턱 요약
  */
 const fs = require('fs');
 const path = require('path');
@@ -164,7 +165,8 @@ function report(Ls) {
 }
 
 const arg = process.argv.slice(2);
-const which = arg[0] && arg[0] !== 'both' ? [arg[0]] : ['v2', 'v3'];
+const SUM = arg[0] === 'sum';
+const which = arg[0] && arg[0] !== 'both' && !SUM ? [arg[0]] : ['v2', 'v3'];
 const N = Number(arg[1]) || 400;
 const dt = 1 / (Number(arg[2]) || 60);
 if (arg[3] && arg[3] !== 'all') {
@@ -176,6 +178,23 @@ const skills = arg[4] ? arg[4].split(',') : ['avg'];
 if (arg[5] && arg[5] !== '-') arg[5].split(',').forEach((kv) => { const [k, v] = kv.split('='); ST.Sticky.V3[k] = Number(v); console.log('V3.' + k + ' = ' + v); });
 const only = arg[6] ? arg[6].split(',') : null;
 console.log('N=' + N + '  dt=1/' + Math.round(1 / dt) + '  hold = p10 / p50 / p90 (s),  drop = move drop p10/p50/p90 (m),  side = total |dx| p50/p90 (m)');
+
+if (SUM) {
+  // 조합별: 평균 점수 v2 → v3 (비율), 버티기 중앙값, 문턱을 넘는 판의 비율. 밸런스를 맞출 때 본다
+  const ge = (Ls, x) => pc(mean(Ls.map((l) => (l.hold >= x ? 1 : 0))));
+  const rs = [];
+  for (const mapId of ['chalk', 'room', 'fridge', 'glass']) for (const shapeId of ['man', 'octo', 'star']) {
+    const a = run('v2', shapeId, mapId, skills[0], N, dt), b = run('v3', shapeId, mapId, skills[0], N, dt);
+    const sa = mean(a.map((l) => l.score)), sbv = mean(b.map((l) => l.score));
+    rs.push(sbv / sa);
+    console.log((mapId + ' x ' + shapeId).padEnd(14) + ' score ' + String(Math.round(sa)).padStart(4) + ' ->' + String(Math.round(sbv)).padStart(4) + ' (' + (sbv / sa).toFixed(2) + ')'
+      + '   hold p50 ' + f1(pct(a.map((l) => l.hold), 0.5)) + ' ->' + f1(pct(b.map((l) => l.hold), 0.5))
+      + '   v3 >=10s' + ge(b, 10) + ' >=15s' + ge(b, 15) + ' >=18s' + ge(b, 18) + ' >=20s' + ge(b, 20) + ' >=22s' + ge(b, 22) + '   max' + f1(Math.max(...b.map((l) => l.hold)))
+      + '   (v2 >=10s' + ge(a, 10) + ' >=15s' + ge(a, 15) + ')');
+  }
+  console.log('score ratio  mean ' + mean(rs).toFixed(3) + '   min ' + Math.min(...rs).toFixed(2) + '   max ' + Math.max(...rs).toFixed(2));
+  process.exit(0);
+}
 
 for (const skill of skills) {
   for (const mapId of ['chalk', 'room', 'fridge', 'glass']) {

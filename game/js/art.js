@@ -211,7 +211,7 @@ window.ST = window.ST || {};
       achDisc(ctx, 52, 70, 4.5, C.blue, 2.5);
     },
     HOLD_10(ctx) { achWatch(ctx, '10'); },
-    HOLD_15(ctx) { achWatch(ctx, '15'); },
+    HOLD_15(ctx) { achWatch(ctx, '20'); },   // 문턱이 20초로 올랐다 (achievements.js)
     CURVE_15(ctx) {
       const path = () => { ctx.beginPath(); ctx.moveTo(22, 76); ctx.quadraticCurveTo(26, 22, 68, 32); };
       inkPen(ctx, 16); path(); ctx.stroke();
