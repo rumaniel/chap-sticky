@@ -206,6 +206,24 @@ window.ST = window.ST || {};
   const achName = (id) => t('ach.' + id + '.name');
   const achDesc = (id) => t('ach.' + id + '.desc', ACH_NEED[id] ? ACH_NEED[id]().toLocaleString() : '');
 
+  /* 업적 아이콘 (ST.Art.achIcon). 한 번 그린 것은 다시 쓴다. on=false 면 회색 (CSS) */
+  const achIcCache = {};
+  function achIc(id, on) {
+    if (!achIcCache[id]) {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 96;
+      ST.Art.achIcon(cv.getContext('2d'), id, 96);
+      achIcCache[id] = cv.toDataURL('image/png');
+    }
+    const el = document.createElement('span');
+    el.className = 'ic achIc' + (on === false ? ' off' : '');
+    const img = document.createElement('img');
+    img.src = achIcCache[id];
+    img.alt = '';
+    el.appendChild(img);
+    return el;
+  }
+
   function showAch() {
     show('scr-ach');
     const list = ST.Achievements.list();
@@ -216,9 +234,14 @@ window.ST = window.ST || {};
       const secret = a.hidden && !a.unlocked;       // 히든은 달성 전까지 이름·조건을 가린다
       const el = document.createElement('div');
       el.className = 'ach' + (a.unlocked ? ' on' : '');
-      const ic = document.createElement('span');
-      ic.className = 'ic';
-      ic.innerHTML = ST.Art.svg(a.unlocked ? 'medal' : 'lock');
+      let ic;
+      if (secret) {                                  // 히든은 그림도 가린다
+        ic = document.createElement('span');
+        ic.className = 'ic';
+        ic.innerHTML = ST.Art.svg('lock');
+      } else {
+        ic = achIc(a.id, a.unlocked);
+      }
       const tx = document.createElement('div');
       tx.className = 'tx';
       const nm = document.createElement('div');
@@ -248,7 +271,7 @@ window.ST = window.ST || {};
     if (!id) { achBusy = false; return; }
     achBusy = true;
     const el = $('achToast');
-    el.querySelector('.ic').innerHTML = ST.Art.svg('medal');
+    el.replaceChild(achIc(id), el.querySelector('.ic'));
     el.querySelector('.k').textContent = t('ach.toast');
     el.querySelector('.n').textContent = achName(id);
     el.classList.add('show');
@@ -274,7 +297,7 @@ window.ST = window.ST || {};
     ids.forEach((id) => {
       const c = document.createElement('span');
       c.className = 'achChip';
-      c.innerHTML = '<span class="ic">' + ST.Art.svg('medal') + '</span>';
+      c.appendChild(achIc(id));
       c.appendChild(document.createTextNode(achName(id)));
       chips.appendChild(c);
     });

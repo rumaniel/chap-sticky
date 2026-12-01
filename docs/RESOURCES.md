@@ -148,6 +148,7 @@ CSS 변수가 같은 값을 쓴다).
 
 | 요소 | 내용 | 평가 |
 |---|---|---|
+| 업적 아이콘 | 업적 12개에 그림 하나씩 (`art.js` 의 `achIcon`, 100 단위 좌표). 게임 안(업적 화면·달성 알림·결과 화면, 원으로 자른다)과 Play 게임즈 콘솔용 512 PNG(`marketing/googleplay/achievements/`, `brand.js` 가 찍는다)가 같은 함수다. 미달성은 회색, 히든은 자물쇠. 이전에는 12개 전부 같은 메달이었다 | ✅ 2026-12-01 |
 | 소스 아트 | `assets/icon.png`(1024) · `assets/icon-foreground.png`(1024, 적응형 안전영역 66% 준수) · `assets/studio_lockup.png`(1440 투명, 스튜디오 로크업) | ✅ R8 · R18 |
 | 아이콘 | 햇살 배경 위 신난 찐득맨(R17 그림). 적응형 전경은 반경 313px 안, 배경은 단색 `#45BFF5`. `tools/capture/brand.js` 로 렌더 | ✅ R17 |
 | 스플래시 (앱) | 로크업을 1800 으로 키워 보라 `#4A1E6B` 2732 정사각에 앉힌 뒤 밀도별로 가운데를 자른다. 생성기가 로크업에서 바로 만든다 (중간 파일 없음). `capacitor.config.json` 의 `SplashScreen.backgroundColor` 도 같은 보라 | ✅ R18 |

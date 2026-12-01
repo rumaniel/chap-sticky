@@ -123,6 +123,32 @@
     await save(cv, 'itch_bg.png');
   }
 
+  // Play 게임즈 업적 아이콘 512×512 (콘솔에 올린다). 게임 안의 업적 화면과 같은 함수로 그린다.
+  // ach_sheet.png 는 한눈에 보는 표 — 윗줄은 올리는 네모 그대로, 아랫줄은 알림에서 잘리는 원
+  {
+    const ids = ST.Achievements.list().map((a) => a.id);
+    const tiles = [];
+    for (const id of ids) {
+      const cv = canvas(512, 512);
+      A.achIcon(cv.getContext('2d'), id, 512);
+      tiles.push(cv);
+      await save(cv, 'ach_' + id + '.png');
+    }
+    const T = 150, G = 14, COLS = 6;
+    const sheet = canvas(G + COLS * (T + G), G + 4 * (T + G)), c = sheet.getContext('2d');
+    c.fillStyle = '#fff7e3';
+    c.fillRect(0, 0, sheet.width, sheet.height);
+    tiles.forEach((cv, i) => {
+      const x = G + (i % COLS) * (T + G), row = Math.floor(i / COLS) * 2;
+      c.drawImage(cv, x, G + row * (T + G), T, T);
+      c.save();
+      c.beginPath(); c.arc(x + T / 2, G + (row + 1) * (T + G) + T / 2, T / 2, 0, Math.PI * 2); c.clip();
+      c.drawImage(cv, x, G + (row + 1) * (T + G), T, T);
+      c.restore();
+    });
+    await save(sheet, 'ach_sheet.png');
+  }
+
   // ── 언어별 ────────────────────────────────────────────────────────────────
   const lang0 = ST.I18N.lang;
   for (const lang of LANGS) {
