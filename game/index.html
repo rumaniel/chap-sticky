@@ -170,6 +170,8 @@
   }
   .row { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
   .row .btn { min-width: 150px; }
+  .row .btn.mini { min-width: 0; }
+  .btn[hidden] { display: none; }
 
   .fabBtn {
     position: absolute; z-index: 20; padding: 8px;
@@ -389,7 +391,11 @@
     <div class="screen" id="scr-board">
       <h2 class="title" data-i18n="board.title"></h2>
       <div id="boardWrap"></div>
-      <button class="btn sub mini" id="btnBoardBack" data-i18n="btn.back"></button>
+      <!-- 전역 순위 버튼은 Play 게임즈가 켜진 안드로이드 빌드에서만 보인다 (ui.js pgsButtons) -->
+      <div class="row">
+        <button class="btn sub mini" id="btnBoardBack" data-i18n="btn.back"></button>
+        <button class="btn sub mini" id="btnPgsBoard" data-i18n="btn.pgs.board" hidden></button>
+      </div>
     </div>
 
     <!-- 업적 — 로컬 세이브로 그린다. 모든 플랫폼에 있다 (ui.js showAch) -->
@@ -397,7 +403,10 @@
       <h2 class="title" data-i18n="ach.title"></h2>
       <div class="hint" id="achCount"></div>
       <div class="achList" id="achWrap"></div>
-      <button class="btn sub mini" id="btnAchBack" data-i18n="btn.back"></button>
+      <div class="row">
+        <button class="btn sub mini" id="btnAchBack" data-i18n="btn.back"></button>
+        <button class="btn sub mini" id="btnPgsAch" data-i18n="btn.pgs.ach" hidden></button>
+      </div>
     </div>
   </div>
   <button class="fabBtn" id="sndToggle"></button>
@@ -420,5 +429,6 @@
 <script src="js/modes.js"></script>
 <script src="js/main.js"></script>
 <script src="js/platform.js"></script>
+<script src="js/gamesvc.js"></script>
 </body>
 </html>

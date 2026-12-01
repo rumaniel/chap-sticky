@@ -206,8 +206,16 @@ window.ST = window.ST || {};
   const achName = (id) => t('ach.' + id + '.name');
   const achDesc = (id) => t('ach.' + id + '.desc', ACH_NEED[id] ? ACH_NEED[id]().toLocaleString() : '');
 
+  /* Play 게임즈 버튼은 연동이 켜진 빌드에서만 보인다. 화면을 열 때 정하므로 열린 화면이 흔들리지 않는다 */
+  function pgsButtons() {
+    const on = !!(ST.GameSvc && ST.GameSvc.available);
+    $('btnPgsAch').hidden = !on;
+    $('btnPgsBoard').hidden = !on;
+  }
+
   function showAch() {
     show('scr-ach');
+    pgsButtons();
     const list = ST.Achievements.list();
     $('achCount').textContent = t('ach.count', list.filter((a) => a.unlocked).length, list.length);
     const wrap = $('achWrap');
@@ -335,6 +343,7 @@ window.ST = window.ST || {};
 
     showBoard() {
       show('scr-board');
+      pgsButtons();
       const list = ST.Score.top();
       if (!list.length) {
         $('boardWrap').innerHTML = '<div class="hint">' + t('board.empty') + '</div>';
@@ -395,6 +404,8 @@ window.ST = window.ST || {};
       wire('btnBoardBack', () => show('scr-title'));
       wire('btnAch', showAch);
       wire('btnAchBack', () => show('scr-title'));
+      wire('btnPgsAch', () => ST.GameSvc.showAchievements());
+      wire('btnPgsBoard', () => ST.GameSvc.showLeaderboard());
       wire('btnModeBack', () => show('scr-title'));
       wire('btnPractice', () => { nextMode = 'practice'; setThrows(5); buildCards(); show('scr-select'); });
       wire('btnParty', () => { show('scr-party'); });

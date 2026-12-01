@@ -79,16 +79,17 @@ OAuth 클라이언트에 등록하는 인증서 지문은 **업로드 키가 아
    **앱 서명 키 SHA-1** (§1)
 4. OAuth 동의 화면 작성 (앱 이름·지원 이메일 `studio@mangru.dev`·개인정보처리방침 URL)
 5. **리더보드**(§3)·**업적**(§4) 정의 → 각각 발급되는 **ID 를 기록**
-6. **게임 ID** 를 `android/app/src/main/res/values/strings.xml` 에 추가
-   ```xml
-   <string name="app_id">숫자 게임 ID</string>
+6. **게임 ID** 를 `android/app/build.gradle` 맨 위의 빈 자리에 넣는다
+   ```groovy
+   def playGamesProjectId = '숫자 게임 ID'
    ```
+   이 값이 비어 있는 동안은 연동 전체가 꺼져 있다 (§8)
 7. **테스터 등록** — Play Games 서비스는 게시 전까지 테스터 계정만 로그인된다.
    비공개 테스트 테스터 12명을 여기에도 넣어야 한다
 8. 게시(Publish) — 리더보드·업적은 게시해야 일반 사용자에게 보인다
 
-> 5번에서 나오는 ID 문자열(`CgkI...`)은 코드에 상수로 박아야 한다. 콘솔에서 정의를
-> 바꿔도 ID 는 유지되므로 이름·설명은 나중에 다듬어도 된다.
+> 5번에서 나오는 ID 문자열(`CgkI...`)은 `game/js/gamesvc.js` 맨 위의 `IDS` 에 넣는다. 콘솔에서
+> 정의를 바꿔도 ID 는 유지되므로 이름·설명은 나중에 다듬어도 된다. 콘솔에 넣을 값은 §8 의 표.
 
 ---
 
@@ -96,10 +97,15 @@ OAuth 클라이언트에 등록하는 인증서 지문은 **업로드 키가 아
 
 | 슬롯 | 이름 | 형식 | 정렬 | 제출 값 | 제출 시점 |
 |---|---|---|---|---|---|
-| `LB_BEST_SCORE` | 최고 점수 / Best Score | 정수 | 높을수록 좋음 | 라운드 총점 `p.total` | `Modes._finish()` — **연습 모드만** |
-| `LB_LONGEST_HOLD` | 최장 버티기 / Longest Hang | 시간(ms) | 높을수록 좋음 | `p.bestHold * 1000` | 같음 |
+| `LB_BEST_SCORE` | 최고 점수 / Best Score | 정수 | 높을수록 좋음 | 라운드 총점 `p.total` | `Modes._finish()` — **연습 모드, 5구 이하 라운드만** |
+| `LB_LONGEST_HOLD` | 최장 버티기 / Longest Hang | 시간(ms) | 높을수록 좋음 | `p.bestHold * 1000` | `Modes._finish()` — **연습 모드만** (구 수 무관) |
 
 파티 모드는 제출하지 않는다. 한 기기에서 여러 명이 던지므로 계정 주인의 실력이 아니다.
+총점을 5구 이하로 묶은 이유: 구 수를 10 으로 늘리면 총점이 그냥 두 배가 된다 (스팟 헌터와 같은 이유).
+
+제출 값은 세이브의 `stats.lbScore` · `stats.lbHold` 에 먼저 남는다. 비로그인으로 세운 기록도
+나중에 로그인하면 올라간다. 2단계 이전의 기록(로컬 top 10)은 올리지 않는다 — 한 기기의 표에
+여러 사람 이름이 섞여 있어 계정 주인의 것인지 알 수 없다.
 
 맵별 리더보드는 만들지 않는다 — 4개가 더 생기면 관리 부담 대비 얻는 게 적다.
 필요해지면 나중에 추가한다.
@@ -307,10 +313,79 @@ Play Games 는 **Google 계정 식별자를 다룬다.** SDK 0 을 전제로 쓴
 1단계는 2026-11-30 에 구현했다. 설계와 결정(알림 시점, 파티 던지기를 세는지 등)은
 `docs/superpowers/specs/2026-11-30-achievements-stage1-design.md`, 판정 검사는 `node tools/sim/ach.js`.
 
-**저장소 — 2단계: 안드로이드 전용**
-- [ ] `PlayGamesPlugin.java`
-- [ ] `gamesvc.js` — 미러링 + 로그인 backfill
-- [ ] "Play 게임즈에서 보기" / "전체 순위 보기" 조건부 버튼
-- [ ] 문서 4종 갱신 (§6)
+**저장소 — 2단계: 안드로이드 전용** (2026-12-01 구현, **꺼진 채로** 들어갔다 — §8)
+- [x] `PlayGamesPlugin.java` · `MainApplication.java`
+- [x] `gamesvc.js` — 미러링 + 로그인 backfill
+- [x] "Play 게임즈" (업적 화면) / "전체 순위" (리더보드 화면) 조건부 버튼
+- [ ] 게임 ID 와 ID 14개 채우기 (§8 — 콘솔 설정 뒤)
+- [ ] 문서 4종 갱신 (§6) — **ID 를 채워 켜는 그 버전에서** 같이 나가야 한다
+- [ ] Play 를 통해 설치한 빌드로 실제 로그인·업적·순위표 확인
 
 1단계만 먼저 머지해도 itch 에 업적이 생긴다. 콘솔 설정을 기다릴 필요가 없다.
+
+---
+
+## 8. 2단계 구현 메모 (2026-12-01)
+
+### 지금 상태: 코드는 들어갔고 연동은 꺼져 있다
+
+콘솔 설정 전이라 ID 가 없다. 그래서 세 겹으로 꺼 두었다.
+
+| 겹 | 어디 | 비어 있으면 |
+|---|---|---|
+| 게임 ID | `android/app/build.gradle` 의 `playGamesProjectId` | `MainApplication` 이 `PlayGamesSdk.initialize` 를 부르지 않는다. 라이브러리가 스스로 도는 `PlayGamesInitProvider` 도 매니페스트에서 꺼진다 (`android:enabled="false"`). 플러그인의 모든 메서드가 Play 게임즈를 건드리지 않고 `available:false` 로 끝난다 |
+| 업적·순위표 ID | `game/js/gamesvc.js` 의 `IDS` | 그 항목만 건너뛴다 |
+| 플랫폼 | `window.Capacitor` | 웹(itch)·`file://` 에서는 `gamesvc.js` 가 통째로 no-op |
+
+게임 ID 가 비어 있는 빌드는 화면도 동작도 1.1.0 과 같다 (버튼이 안 보인다). 다만 AAB 에는
+`play-services-games-v2` 라이브러리가 들어 있다 — 초기화하지 않을 뿐이다. 라이브러리는 매니페스트에
+자동 초기화 프로바이더(`PlayGamesInitProvider`)를 스스로 끼워 넣는다. 처음에는 이걸 놓쳤고 CI 가 만든
+AAB 의 매니페스트를 열어 보고 찾았다. 그래서 스위치를 `build.gradle` 한 줄로 모아 프로바이더까지 같이 끈다.
+
+### 결정한 것
+
+| 항목 | 결정 | 이유 |
+|---|---|---|
+| 로그인 시점 | **앱 시작 때 자동** (SDK 기본 동작) | 2026-12-01 결정. 테스터가 아무것도 누르지 않아도 순위표가 연결된다 |
+| 수동 로그인 | 버튼을 눌렀는데 비로그인이면 그때 로그인을 청한다 | 자동 로그인을 거절한 사람이 마음을 바꿀 길. 별도 "로그인" 버튼은 없다 |
+| 버튼 자리 | 업적 화면의 "Play 게임즈", 리더보드 화면의 "전체 순위". 뒤로 버튼 옆 | 결과 화면은 폰 높이에서 자리가 없다 (10구 라운드에서 이미 한계). 버튼은 화면을 열 때 정해 열린 화면이 흔들리지 않는다 |
+| 미러 방식 | "로컬 상태 전체"를 보내는 한 함수. 달성 순간·로그인 직후·앱 복귀에 같은 함수 | 달성 순간만 보내면 비로그인 때의 달성, 부팅 정산분이 빠진다. 다시 보내도 무해하다 |
+| 증분형 | `setSteps(id, 로컬 누적값)` | `increment()` 는 로그인 전후로 이중 계산되거나 빠진다 |
+| Play 게임즈 → 로컬 | **읽어 오지 않는다** | 로컬이 진실의 원천. 기기를 바꾸면 로컬 업적은 비어서 시작한다 (Play 게임즈 프로필에는 남아 있다) |
+
+### 콘솔에 넣을 값
+
+업적 (전부 "표준", 표시된 것만 증분·히든). 점수 합 315 (공식 문서: 5 의 배수, 하나에 최대 200, 전체 합 최대 2,000).
+
+| 코드 id | 이름 (ko / en) | 설명 (ko / en) | 유형 | 점수 |
+|---|---|---|---|---|
+| `FIRST_STICK` | 첫 찰싹 / First Splat | 처음으로 벽에 붙이기 / Stick to the wall for the first time | 일반 | 5 |
+| `GLASS` | 유리창 개방 / Window Open | 누적 4,000점 / Earn 4,000 points in total | 일반 | 10 |
+| `OCTO` | 문어 등장 / Octo Arrives | 누적 10,000점 / Earn 10,000 points in total | 일반 | 20 |
+| `FRIDGE` | 냉장고 습격 / Fridge Raid | 누적 25,000점 / Earn 25,000 points in total | 일반 | 30 |
+| `STAR` | 별의 순간 / Star Moment | 누적 45,000점 / Earn 45,000 points in total | 일반 | 50 |
+| `HOLD_10` | 10초의 벽 / The 10-Second Wall | 한 번에 10초 버티기 / Hang on for 10 seconds in one throw | 일반 | 20 |
+| `HOLD_15` | 요지부동 / Immovable | 한 번에 15초 버티기 / Hang on for 15 seconds in one throw | **히든** | 50 |
+| `CURVE_15` | 커브 마스터 / Curve Master | 커브볼로 15번 붙이기 / Stick 15 curveballs | **증분 15** | 30 |
+| `PERFECT_15` | 찰떡같이 / Sticks Like Glue | 퍼펙트 15회 / Land 15 perfect sticks | **증분 15** | 30 |
+| `SPOT_R3` | 스팟 헌터 / Spot Hunter | 연습 한 라운드(5구 이하)에 스팟 3개 / Hit 3 spots in a practice round of 5 throws or fewer | 일반 | 20 |
+| `PARTY_8` | 파티의 밤 / Party Night | 8인 파티 완주 / Finish an 8-player party | **히든** | 20 |
+| `ALL_MAPS` | 벽 정복 / Wall Conqueror | 벽 4종에서 라운드 완주 / Finish a round on all 4 walls | **증분 4** | 30 |
+
+이름·설명은 게임 안의 문구(`i18n.js`)와 같다. 해금 임계값을 바꾸면 콘솔의 설명도 손으로 고쳐야 한다.
+
+순위표: `score` = 최고 점수 / Best Score (정수, 클수록 좋음), `hold` = 최장 버티기 / Longest Hang
+(시간 형식, 밀리초, 클수록 좋음).
+
+### 켜는 순서
+
+1. §2 의 콘솔 설정 (SHA-1 은 **앱 서명 키**의 것 — §1)
+2. 게임 ID → `android/app/build.gradle` 의 `playGamesProjectId`, ID 14개 → `gamesvc.js` 의 `IDS`
+3. §6 의 문서 4종을 같은 버전에 맞춰 고친다 (개인정보처리방침, 데이터 보안 양식, 스토어 설명, 권한)
+4. `node tools/sim/gamesvc.js` (미러 검사 34건)
+5. 태그 배포 → **Play 를 통해 설치한 빌드**로 로그인·업적·순위표 확인. 로컬 빌드는 서명이 달라 로그인이 안 된다
+
+### 확인한 것과 못 한 것
+
+- 확인: 미러 로직 (`tools/sim/gamesvc.js` — 가짜 플러그인), 버튼 배치 (브라우저 360×640), AAB 빌드 (CI)
+- **못 함: 실제 Play 게임즈 로그인, 업적·순위표 반영, 네이티브 화면 열기.** 콘솔 ID 와 Play 설치 빌드가 있어야 한다

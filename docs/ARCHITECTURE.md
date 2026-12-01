@@ -1,6 +1,6 @@
 # 찹! 찐득이 — 코드 구조 & 데이터 구조
 
-리뷰 가이드. 전체 약 2,900줄, 순수 JS 13모듈, 빌드 과정 없음(클래식 `<script>`, `window.ST` 네임스페이스).
+리뷰 가이드. 전체 약 2,900줄, 순수 JS 14모듈, 빌드 과정 없음(클래식 `<script>`, `window.ST` 네임스페이스).
 
 ## 1. 모듈 지도 (로드 순서 = index.html 순서)
 
@@ -12,7 +12,8 @@
 | `materials.js` | 맵/머테리얼 정의+벽 드로잉 | `Materials.list/get`, **`materialAt(map,x,y)`** |
 | `audio.js` | WebAudio 신스 SFX+BGM | `Audio.play(name)`, `unlock()`, `toggleMute()` |
 | `score.js` | 점수 규칙·플로터·리더보드·해금·세이브 | `Score.beginThrow/onStick/tickHold/finalize`, `addBoard`, `earned`, `stats/saveStats` |
-| `achievements.js` | 업적 12개의 판정 (플랫폼 무관, DOM 없음) | `Achievements.recordThrow/recordRound/sync/list`, `onUnlock` — 통계는 `score.js` 의 세이브에 둔다 |
+| `achievements.js` | 업적 12개의 판정 (플랫폼 무관, DOM 없음) | `Achievements.recordThrow/recordRound/sync/list`, `onUnlock`, `onChange` — 통계는 `score.js` 의 세이브에 둔다 |
+| `gamesvc.js` | 로컬 업적·기록을 Play 게임즈에 비춘다 (안드로이드 + 로그인 시에만, 웹에서는 no-op) | `GameSvc.available/signedIn`, `mirror`, `showAchievements/showLeaderboard` — 네이티브 쪽은 `android/.../PlayGamesPlugin.java` |
 | `physics.js` | 투영·비행 적분·이펙트 | `Physics.project/unproject/makeThrow/stepFlight`, `FX` |
 | `input.js` | 포인터 통합, 플릭·스핀 제스처 | `Input.enable/disable/tick`, 콜백 `onThrow(flick,spin)` 등 |
 | `sticky.js` | **부착 판정 + 크롤 물리 v2** | `Sticky.resolveImpact/createStuck/update`, `V2` 튜닝 |
@@ -107,7 +108,7 @@
 
 // localStorage 'stickytoss_v1'
 { board: [{name, score, holdTime, shape, map, date}]×10, earned,
-  stats: { sticks, curves, perfects, bestHold, spotsBest, mapsDone[], party8, unlocked[] } }  // 업적용. 옛 세이브에는 없어 기본값과 병합
+  stats: { sticks, curves, perfects, bestHold, spotsBest, mapsDone[], party8, unlocked[], lbScore, lbHold } }  // 업적용. 옛 세이브에는 없어 기본값과 병합
 ```
 
 ## 6. 횡단 관심사

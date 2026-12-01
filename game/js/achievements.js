@@ -47,11 +47,16 @@ window.ST = window.ST || {};
         try { ST.Achievements.onUnlock(id); } catch (err) { /* 미러가 죽어도 게임은 돈다 */ }
       }
     }
+    // 달성이 없어도 부른다 — 증분형의 진행도와 순위표 기록은 달성과 무관하게 바뀐다
+    if (ST.Achievements.onChange) {
+      try { ST.Achievements.onChange(); } catch (err) { /* 위와 같다 */ }
+    }
     return fresh;
   }
 
   ST.Achievements = {
-    onUnlock: null, // (id) => {}  플랫폼 미러가 붙는 자리 (2단계)
+    onUnlock: null, // (id) => {}  새로 달성한 업적마다
+    onChange: null, // () => {}    통계가 바뀔 때마다 — 플랫폼 미러(gamesvc.js)가 붙는 자리
 
     /* 화면용. value 는 증분형의 진행도(상한에서 자른다) */
     list() {
@@ -77,12 +82,18 @@ window.ST = window.ST || {};
       return evaluate();
     },
 
-    /* 라운드를 끝까지 마쳤다. r: { mode, mapId, players, throws, spots }
+    /* 라운드를 끝까지 마쳤다. r: { mode, mapId, players, throws, spots, score, bestHold }
+     * score · bestHold 는 연습 모드의 그 라운드 총점과 최장 버티기 — 전역 순위표에 낼 기록이다.
+     * 총점은 5구 이하 라운드만 받는다 (구 수를 늘리면 그냥 커지는 값이라 스팟 헌터와 같은 이유).
      * spots 는 그 라운드에 밟은 스팟 합이다. 스팟 헌터는 연습 모드의 5구 이하 라운드만 센다:
      * 파티는 한 사람의 라운드가 없고, 난이도(라운드의 13~48%)는 5구로 잰 것이라 구 수를 늘려
      * 쉽게 만들 수 없어야 한다 (PLAY_GAMES.md §4) */
     recordRound(r) {
       const s = stats();
+      if (r.mode === 'practice') {
+        if (r.throws <= SPOT_ROUND_MAX) s.lbScore = Math.max(s.lbScore, r.score || 0);
+        s.lbHold = Math.max(s.lbHold, r.bestHold || 0);
+      }
       if (r.mapId && s.mapsDone.indexOf(r.mapId) < 0) s.mapsDone.push(r.mapId);
       if (r.mode === 'practice' && r.throws <= SPOT_ROUND_MAX) s.spotsBest = Math.max(s.spotsBest, r.spots || 0);
       if (r.mode === 'party' && r.players >= 8) s.party8 = true;
