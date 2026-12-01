@@ -126,7 +126,137 @@ window.ST = window.ST || {};
       c.restore();
       hl(c, -8, -35, 6);
     },
-  };
+    /* 소파 끝자락 — 화면 가장자리에 걸쳐 놓는다. o: { body, dark, cushion } */
+    sofa(c, o) {
+      shadow(c, 96);
+      c.fillStyle = o.dark;
+      c.fillRect(-36, -5, 7, 5); c.fillRect(29, -5, 7, 5);
+      rr(c, -42, -52, 84, 40, 14); c.fill();
+      c.fillStyle = o.body;
+      rr(c, -46, -34, 18, 30, 8); c.fill(); rr(c, 28, -34, 18, 30, 8); c.fill();
+      rr(c, -32, -27, 64, 23, 7); c.fill();
+      c.fillStyle = o.cushion;
+      c.save(); c.translate(12, -36); c.rotate(0.18); rr(c, -10, -9, 20, 18, 5); c.fill(); c.restore();
+      hl(c, -24, -47, 10);
+    },
+    /* 바닥 깔개 (러그·매트) — 납작한 타원/둥근 사각. o: { a, b, square } */
+    rug(c, o) {
+      c.save(); c.scale(1, 0.34);
+      c.fillStyle = o.a;
+      if (o.square) { rr(c, -44, -32, 88, 64, 12); c.fill(); c.fillStyle = o.b; rr(c, -35, -23, 70, 46, 8); c.fill(); }
+      else {
+        c.beginPath(); c.ellipse(0, 0, 46, 46, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = o.b; c.beginPath(); c.ellipse(0, 0, 32, 32, 0, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+    },
+    /* 스탠드 조명. o: { shade, pole } */
+    floorLamp(c, o) {
+      shadow(c, 30);
+      c.fillStyle = o.pole;
+      rr(c, -9, -4, 18, 4, 2); c.fill(); c.fillRect(-1.5, -52, 3, 49);
+      c.fillStyle = o.shade;
+      c.beginPath(); c.moveTo(-8, -74); c.lineTo(8, -74); c.lineTo(15, -50); c.lineTo(-15, -50); c.closePath(); c.fill();
+      hl(c, -6, -70, 5);
+    },
+    /* 둥근 걸상·협탁. o: { top, leg } */
+    stool(c, o) {
+      shadow(c, 40);
+      c.strokeStyle = o.leg; c.lineWidth = 4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-9, -22); c.lineTo(-13, -1); c.moveTo(9, -22); c.lineTo(13, -1); c.moveTo(0, -22); c.lineTo(0, -3); c.stroke();
+      c.fillStyle = o.top;
+      c.beginPath(); c.ellipse(0, -25, 17, 5.5, 0, 0, Math.PI * 2); c.fill();
+      hl(c, 4, -27.5, 7);
+    },
+    /* 상자 (장난감 상자·바구니·나무 궤짝). o: { box, rim, stuff: [색…] } */
+    box(c, o) {
+      shadow(c, 54);
+      (o.stuff || []).forEach((col, i, a) => {
+        c.fillStyle = col;
+        c.beginPath(); c.arc(-14 + (28 * i) / Math.max(1, a.length - 1), -27, 9, 0, Math.PI * 2); c.fill();
+      });
+      c.fillStyle = o.box; rr(c, -22, -24, 44, 24, 6); c.fill();
+      c.fillStyle = o.rim; rr(c, -25, -28, 50, 8, 4); c.fill();
+      hl(c, 12, -26.5, 7);
+    },
+    /* 물뿌리개. o: { body, dark } */
+    can(c, o) {
+      shadow(c, 44);
+      c.strokeStyle = o.dark; c.lineWidth = 3.5; c.lineCap = 'round';
+      c.beginPath(); c.arc(9, -19, 11, -1.9, 1.2); c.stroke();
+      c.beginPath(); c.moveTo(-10, -12); c.lineTo(-24, -27); c.stroke();
+      c.fillStyle = o.dark; c.beginPath(); c.ellipse(-25, -28, 5, 3.5, -0.8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = o.body;
+      c.beginPath(); c.moveTo(-9, -28); c.lineTo(9, -28); c.lineTo(13, 0); c.lineTo(-13, 0); c.closePath(); c.fill();
+      c.fillStyle = o.dark; c.fillRect(-12.2, -6, 24.4, 6);
+      hl(c, -5, -24, 5);
+    },
+    /* 선인장 화분. o: { pot, cactus, dark } */
+    cactus(c, o) {
+      shadow(c, 26);
+      c.fillStyle = o.dark; c.beginPath(); c.ellipse(8, -22, 5, 7, 0.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = o.cactus; c.beginPath(); c.ellipse(0, -22, 9.5, 12, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = o.pot;
+      c.beginPath(); c.moveTo(-9, -13); c.lineTo(9, -13); c.lineTo(7, 0); c.lineTo(-7, 0); c.closePath(); c.fill();
+      rr(c, -10.5, -16, 21, 5, 2); c.fill();
+      hl(c, -5, -29, 4);
+    },
+    /* 장화 한 켤레. o: { boot, sole } */
+    boots(c, o) {
+      shadow(c, 42);
+      const one = (x) => {
+        c.fillStyle = o.sole; rr(c, x - 8, -4, 21, 4.5, 2); c.fill();
+        c.fillStyle = o.boot; rr(c, x - 7, -30, 12, 28, 3); c.fill(); rr(c, x - 7, -12, 19, 10, 5); c.fill();
+        c.fillStyle = o.sole; rr(c, x - 8, -32, 14, 5, 2); c.fill();
+      };
+      one(-10); one(7);
+      hl(c, -14, -24, 4);
+    },
+    /* 발판 사다리. o: { top, leg } */
+    stepStool(c, o) {
+      shadow(c, 48);
+      c.strokeStyle = o.leg; c.lineWidth = 4.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-12, -34); c.lineTo(-19, -1); c.moveTo(12, -34); c.lineTo(19, -1); c.stroke();
+      c.fillStyle = o.top;
+      rr(c, -20, -19, 40, 6, 2.5); c.fill();
+      rr(c, -16, -38, 32, 7, 3); c.fill();
+      hl(c, 4, -36.5, 7);
+    },
+    /* 페달 휴지통. o: { body, lid } */
+    bin(c, o) {
+      shadow(c, 36);
+      c.fillStyle = o.body;
+      c.beginPath(); c.moveTo(-13, -30); c.lineTo(13, -30); c.lineTo(11, 0); c.lineTo(-11, 0); c.closePath(); c.fill();
+      c.fillStyle = o.lid; rr(c, -15, -36, 30, 8, 4); c.fill(); rr(c, -5, -39, 10, 4, 2); c.fill();
+      rr(c, -5, -5, 10, 4, 2); c.fill();
+      hl(c, -10, -34, 6);
+    },
+    /* 반려동물 밥그릇. o: { bowl, food } */
+    bowl(c, o) {
+      shadow(c, 34);
+      c.fillStyle = o.food; c.beginPath(); c.ellipse(0, -9, 10, 4.5, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = o.bowl;
+      c.beginPath(); c.moveTo(-12, -9); c.lineTo(12, -9); c.lineTo(16, 0); c.lineTo(-16, 0); c.closePath(); c.fill();
+      hl(c, -9, -6, 5);
+    },
+    /* 천장에 매달린 것 — 원점이 천장에 붙는 자리, 아래(+y)로 늘어진다 */
+    pendant(c, o) {
+      c.fillStyle = o.cord; c.fillRect(-1.5, 0, 3, 26); rr(c, -7, 0, 14, 4, 2); c.fill();
+      c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(0, 44, 6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = o.shade;
+      c.beginPath(); c.moveTo(-20, 44); c.quadraticCurveTo(-18, 24, 0, 24); c.quadraticCurveTo(18, 24, 20, 44); c.closePath(); c.fill();
+      hl(c, -11, 32, 5);
+    },
+    hangPlant(c, o) {
+      c.strokeStyle = o.cord; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, 30); c.moveTo(0, 0); c.lineTo(10, 30); c.stroke();
+      const leaf = (x, y, r, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); c.fill(); };
+      leaf(-12, 30, 7, o.leafDark); leaf(12, 31, 7, o.leafDark); leaf(-15, 46, 5, o.leafDark); leaf(14, 50, 4.5, o.leafDark);
+      leaf(0, 26, 8, o.leaf); leaf(-6, 31, 6.5, o.leaf); leaf(7, 30, 6.5, o.leaf);
+      c.fillStyle = o.pot;
+      c.beginPath(); c.moveTo(-11, 32); c.lineTo(11, 32); c.quadraticCurveTo(9, 46, 0, 46); c.quadraticCurveTo(-9, 46, -11, 32); c.closePath(); c.fill();
+      hl(c, -6, 36, 4);
+    },  };
 
   // ───────── 면에 붙은 물건 (단위 정사각형 0~1 안에 fill 만으로) ─────────
   const F = {
@@ -170,7 +300,65 @@ window.ST = window.ST || {};
       c.fillStyle = o.frame; c.fillRect(0, 0, 1, 1);
       c.fillStyle = o.tube; c.fillRect(0.05, 0.2, 0.9, 0.6);
     },
-  };
+    /* 액자. o: { frame, mat, art } */
+    frame(c, o) {
+      c.fillStyle = o.frame; c.fillRect(0, 0, 1, 1);
+      c.fillStyle = o.mat; c.fillRect(0.1, 0.09, 0.8, 0.82);
+      c.fillStyle = o.art;
+      c.beginPath(); c.moveTo(0.5, 0.27); c.lineTo(0.76, 0.5); c.lineTo(0.68, 0.5); c.lineTo(0.68, 0.74); c.lineTo(0.32, 0.74); c.lineTo(0.32, 0.5); c.lineTo(0.24, 0.5); c.closePath(); c.fill();
+    },
+    /* 커튼 친 창. o: { frame, glass, curtain } */
+    curtainWindow(c, o) {
+      c.fillStyle = o.frame; c.fillRect(0.12, 0.08, 0.76, 0.84);
+      c.fillStyle = o.glass;
+      c.fillRect(0.17, 0.13, 0.31, 0.35); c.fillRect(0.52, 0.13, 0.31, 0.35); c.fillRect(0.17, 0.52, 0.31, 0.35); c.fillRect(0.52, 0.52, 0.31, 0.35);
+      c.fillStyle = o.curtain;
+      c.beginPath(); c.moveTo(0.04, 0.05); c.lineTo(0.4, 0.05); c.quadraticCurveTo(0.34, 0.45, 0.16, 0.6); c.lineTo(0.22, 1); c.lineTo(0.04, 1); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(0.96, 0.05); c.lineTo(0.6, 0.05); c.quadraticCurveTo(0.66, 0.45, 0.84, 0.6); c.lineTo(0.78, 1); c.lineTo(0.96, 1); c.closePath(); c.fill();
+      c.fillStyle = o.frame; c.fillRect(0, 0, 1, 0.06);
+    },
+    /* 벽 선반. o: { plank, items: [색…] } */
+    shelf(c, o) {
+      const n = o.items.length;
+      o.items.forEach((col, i) => {
+        const w = 0.6 / n, x = 0.12 + (0.76 * i) / n, h = 0.45 + 0.25 * ((i * 7) % 3) / 2;
+        c.fillStyle = col; c.fillRect(x, 0.78 - h, w, h);
+      });
+      c.fillStyle = o.plank; c.fillRect(0, 0.78, 1, 0.14);
+      c.fillRect(0.12, 0.92, 0.07, 0.08); c.fillRect(0.81, 0.92, 0.07, 0.08);
+    },
+    /* 롤 블라인드. o: { roll, sheet } */
+    blind(c, o) {
+      c.fillStyle = o.sheet; c.fillRect(0.05, 0.08, 0.9, 0.84);
+      c.fillStyle = o.roll; c.fillRect(0, 0, 1, 0.12); c.fillRect(0.05, 0.9, 0.9, 0.06);
+    },
+    /* 가랜드 (삼각 깃발 줄). o: { line, flags: [색…] } */
+    bunting(c, o) {
+      const n = 5;
+      for (let i = 0; i < n; i++) {
+        const x0 = i / n, x1 = (i + 1) / n, sag = (x) => 0.12 + 0.3 * (1 - Math.pow(2 * x - 1, 2));
+        c.fillStyle = o.flags[i % o.flags.length];
+        c.beginPath(); c.moveTo(x0 + 0.02, sag(x0 + 0.02)); c.lineTo(x1 - 0.02, sag(x1 - 0.02));
+        c.lineTo((x0 + x1) / 2, sag((x0 + x1) / 2) + 0.55); c.closePath(); c.fill();
+      }
+    },
+    /* 벽 타일 한 판. o: { a, b } */
+    tiles(c, o) {
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) {
+        c.fillStyle = (i + j) % 2 ? o.a : o.b;
+        c.fillRect(0.02 + i * 0.33, 0.03 + j * 0.49, 0.3, 0.45);
+      }
+    },
+    /* 조리도구 걸이. o: { rail, tool } */
+    utensils(c, o) {
+      c.fillStyle = o.tool;
+      [0.2, 0.5, 0.8].forEach((x, i) => {
+        c.fillRect(x - 0.025, 0.14, 0.05, 0.5);
+        if (i === 1) { c.beginPath(); c.ellipse(x, 0.74, 0.1, 0.12, 0, 0, Math.PI * 2); c.fill(); }
+        else c.fillRect(x - 0.08, 0.6, 0.16, 0.3);
+      });
+      c.fillStyle = o.rail; c.fillRect(0, 0.04, 1, 0.14);
+    },  };
 
   ST.Props = { at, onFace, S, F };
 })();

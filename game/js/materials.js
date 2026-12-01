@@ -30,6 +30,28 @@ window.ST = window.ST || {};
       mat: { grip: 1.0, decay: 0.055, flipPeriod: 1.15, slideStep: 1.0, slideCont: 0, bounce: 0.5 },      rings: { cx: 0.5, cy: 0.50, radii: [0.10, 0.20, 0.31, 0.44], mults: [5, 3, 2, 1] },
       ringStyle: { rgb: '176,96,44' },
       scene: { ceil: '#fff1dc', side: '#f4b584', floor: ['#dba06a', '#cb8c55'], seam: '#a86a3a' },
+      /* 거실 소품 — 러그·소파·화분·협탁(바닥), 펜던트 조명(천장), 액자·커튼 창·선반(옆벽) */
+      drawProps(c, room) {
+        const P = ST.Props, S = P.S, F = P.F;
+        const coral = '#f29a76', coralD = '#dd7f5c', wood = '#c98d52', cream = '#fde9c6', creamD = '#efcf9d';
+        const frame = { frame: wood, mat: cream, art: coral };
+        const win = { frame: wood, glass: '#fdf1d6', curtain: coral };
+        P.onFace(c, room.sideL, 0.6, 0.95, 0.2, 0.27, (k) => F.frame(k, frame));
+        P.onFace(c, room.sideL, 1.25, 2.3, 0.26, 0.47, (k) => F.curtainWindow(k, win));
+        P.onFace(c, room.sideL, 3.0, 4.4, 0.3, 0.4, (k) => F.shelf(k, { plank: wood, items: [coral, cream, coralD, cream] }));
+        P.onFace(c, room.sideR, 0.7, 1.3, 0.24, 0.34, (k) => F.frame(k, frame));
+        P.onFace(c, room.sideR, 1.45, 1.9, 0.29, 0.36, (k) => F.frame(k, { frame: wood, mat: cream, art: creamD }));
+        P.onFace(c, room.sideR, 2.6, 4.3, 0.26, 0.47, (k) => F.curtainWindow(k, win));
+        [0.3, 0.7].forEach((u) => P.at(c, room.ceil(u, 1.15), (k) => S.pendant(k, { cord: wood, shade: coral })));
+        // 바닥 — 뒤 → 앞. 가운데 통로(던지는 자리)와 왼쪽 게이지 띠는 비운다
+        P.at(c, room.floor(0.84, 0.52), (k) => S.rug(k, { a: coral, b: cream }), 1.1);
+        P.at(c, room.floor(0.87, 0.43), (k) => S.plant(k, { pot: wood, potDark: '#b0763f', leaf: coral, leafDark: coralD }), 1.25);
+        P.at(c, room.floor(0.22, 0.43), (k) => S.stool(k, { top: coral, leg: wood }), 1.25);
+        P.at(c, room.floor(0.12, 0.57), (k) => S.floorLamp(k, { shade: coral, pole: wood }), 1.15); // 키가 커서 앞줄에 (벽에 머리가 잘린다)
+        P.at(c, room.floor(0.85, 0.7), (k) => S.box(k, { box: wood, rim: cream, stuff: [coral, creamD] }), 1.1);
+        P.at(c, room.floor(0.14, 1.2), (k) => S.sofa(k, { body: cream, dark: creamD, cushion: coral }), 1.2);
+        P.at(c, room.floor(0.86, 1.2), (k) => S.plant(k, { pot: wood, potDark: '#b0763f', leaf: coral, leafDark: coralD }), 1.7);
+      },
       spots: [
         { x: 0.32, y: 0.70, r: 0.055, bonus: 150, icon: '★' },
         { x: 0.66, y: 0.58, r: 0.055, bonus: 150, icon: '★' },
@@ -141,6 +163,28 @@ window.ST = window.ST || {};
       rings: { cx: 0.74, cy: 0.27, radii: [0.09, 0.17, 0.26, 0.36], mults: [6, 4, 2, 1] },
       ringStyle: { rgb: '255,255,255' },
       scene: { ceil: '#e6ecff', side: '#a3b6f5', floor: ['#f4f6ff', '#cdd7fa'], seam: '#8a9ce0' },
+      /* 유리창 방 소품 — 화분·물뿌리개·장화·선인장(바닥), 매달린 화분(천장), 블라인드·가랜드·선반(옆벽) */
+      drawProps(c, room) {
+        const P = ST.Props, S = P.S, F = P.F;
+        const blue = '#b9d8f5', blueD = '#8fb9e6', lav = '#cdbbee', lavD = '#b29fe0';
+        const leaf = '#93c96b', leafD = '#6ea552', beige = '#eadcc6', beigeD = '#d3bf9f';
+        const flags = { flags: [lav, '#ffffff', blue] };
+        P.onFace(c, room.sideL, 0.55, 1.2, 0.2, 0.26, (k) => F.bunting(k, flags));
+        P.onFace(c, room.sideL, 1.4, 2.4, 0.26, 0.45, (k) => F.blind(k, { roll: blueD, sheet: blue }));
+        P.onFace(c, room.sideL, 3.0, 4.4, 0.3, 0.4, (k) => F.shelf(k, { plank: beigeD, items: [leaf, lav, leafD, blue] }));
+        P.onFace(c, room.sideR, 0.6, 1.3, 0.2, 0.26, (k) => F.bunting(k, flags));
+        P.onFace(c, room.sideR, 1.5, 2.5, 0.26, 0.45, (k) => F.blind(k, { roll: lavD, sheet: lav }));
+        P.onFace(c, room.sideR, 3.0, 4.4, 0.24, 0.3, (k) => F.bunting(k, flags));
+        const hang = { cord: blueD, leaf, leafDark: leafD, pot: lav };
+        [0.22, 0.5, 0.78].forEach((u, i) => P.at(c, room.ceil(u, 1.05 + (i % 2) * 0.25), (k) => S.hangPlant(k, hang)));
+        P.at(c, room.floor(0.12, 0.43), (k) => S.plant(k, { pot: lav, potDark: lavD, leaf, leafDark: leafD }), 1.4);
+        P.at(c, room.floor(0.88, 0.43), (k) => S.stool(k, { top: beige, leg: beigeD }), 1.25);
+        P.at(c, room.floor(0.21, 0.58), (k) => S.can(k, { body: blue, dark: blueD }), 1.2);
+        P.at(c, room.floor(0.83, 0.58), (k) => S.cactus(k, { pot: lav, cactus: leaf, dark: leafD }), 1.3);
+        P.at(c, room.floor(0.9, 0.7), (k) => S.cactus(k, { pot: blue, cactus: leafD, dark: leaf }), 1.2);
+        P.at(c, room.floor(0.18, 1.2), (k) => S.boots(k, { boot: blue, sole: lavD }), 1.5);
+        P.at(c, room.floor(0.84, 1.2), (k) => S.plant(k, { pot: blue, potDark: blueD, leaf, leafDark: leafD }), 1.8);
+      },
       spots: [
         { x: 0.34, y: 0.82, r: 0.055, bonus: 200, icon: '🐦' },
         { x: 0.66, y: 0.72, r: 0.055, bonus: 200, icon: '☀' },
@@ -336,6 +380,24 @@ window.ST = window.ST || {};
       rings: { cx: 0.5, cy: 0.46, radii: [0.09, 0.18, 0.29, 0.42], mults: [5, 3, 2, 1] },
       ringStyle: { rgb: '60,140,135', magnets: true }, // 자석 배열
       scene: { ceil: '#fff5e8', side: '#ffb9a2', floor: ['#fdf6e8', '#62cdb8'], seam: '#3fa08e' },
+      /* 주방 소품 — 매트·장바구니·발판·휴지통·밥그릇(바닥), 펜던트(천장), 시계·타일·조리도구·선반(옆벽) */
+      drawProps(c, room) {
+        const P = ST.Props, S = P.S, F = P.F;
+        const mint = '#a9dcc8', mintD = '#7fc4ad', coral = '#f08a72', coralD = '#dc6c57', cream = '#fff3df';
+        P.onFace(c, room.sideL, 0.62, 0.98, 0.215, 0.275, (k) => F.clock(k, { rim: coral, face: cream, hand: coralD }));
+        P.onFace(c, room.sideL, 1.3, 2.3, 0.3, 0.4, (k) => F.utensils(k, { rail: coral, tool: mintD }));
+        P.onFace(c, room.sideL, 3.0, 4.5, 0.27, 0.45, (k) => F.tiles(k, { a: mint, b: mintD }));
+        P.onFace(c, room.sideR, 0.7, 1.7, 0.27, 0.37, (k) => F.shelf(k, { plank: coral, items: [mintD, coralD, mint, cream] }));
+        P.onFace(c, room.sideR, 2.6, 4.2, 0.27, 0.45, (k) => F.tiles(k, { a: mint, b: mintD }));
+        [0.3, 0.7].forEach((u) => P.at(c, room.ceil(u, 1.15), (k) => S.pendant(k, { cord: coral, shade: coralD })));
+        P.at(c, room.floor(0.15, 0.5), (k) => S.rug(k, { a: '#f7a893', b: cream, square: true }), 0.95);
+        P.at(c, room.floor(0.88, 0.43), (k) => S.bin(k, { body: mintD, lid: mint }), 1.3);
+        P.at(c, room.floor(0.14, 0.45), (k) => S.stepStool(k, { top: cream, leg: coral }), 1.2); // 민트 바닥에 묻히지 않게 코랄 다리
+        P.at(c, room.floor(0.84, 0.6), (k) => S.box(k, { box: coral, rim: '#f7a893', stuff: [mintD, '#f6a05e', mint] }), 1.15);
+        P.at(c, room.floor(0.22, 0.68), (k) => S.bowl(k, { bowl: coral, food: coralD }), 1.2);
+        P.at(c, room.floor(0.16, 1.2), (k) => S.box(k, { box: mint, rim: mintD, stuff: [coral, coralD, coral] }), 1.6);
+        P.at(c, room.floor(0.85, 1.2), (k) => S.stepStool(k, { top: mint, leg: mintD }), 1.7);
+      },
       spots: [
         { x: 0.30, y: 0.78, r: 0.06, bonus: 300, icon: '🧲' },
         { x: 0.66, y: 0.70, r: 0.06, bonus: 300, icon: '🧲' },
