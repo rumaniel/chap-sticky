@@ -105,7 +105,7 @@ function one(shape, map, skill, i, dt) {
       } else if (kind === 'fall') {
         fell = true;
         // 결말: 착지를 놓쳤나(roll) / 매달리다 놓쳤나(swing) / 이어 구르다 끝났나(chain) / 전부 떨어졌나
-        L.end = wasTumble ? (mv && mv.kind !== 'chain' ? mv.kind + '>miss' : 'miss') : wasSwing ? 'swing' : mv ? 'rollfail' : 'allpop';
+        L.end = st.end || '?';
         if (st.y < T.WALL_BOTTOM + 0.25) L.end += '@bottom';
       }
     }
@@ -139,7 +139,9 @@ function report(Ls) {
   const waits = [].concat(...Ls.map((l) => l.moves.map((m) => m.wait)));
   const dys = [].concat(...Ls.map((l) => l.moves.map((m) => m.dy)));
   const durs = [].concat(...Ls.map((l) => l.moves.map((m) => m.dur)));
-  const ends = {}; Ls.forEach((l) => { const k = l.low ? 'reached bottom' : l.end.replace('@bottom', ''); ends[k] = (ends[k] || 0) + 1; });
+  // ride 바닥까지 타고 내려감 · miss 착지를 놓치고 낙하 · cascade 벽을 타고 구르다 낙하 · hang 매달리다 낙하
+  // drop 패드가 전부 떨어짐 · peel/nogrip 그립 없는 자리 · edge 벽 옆으로 나감
+  const ends = {}; Ls.forEach((l) => { const k = l.end.replace('@bottom', ''); ends[k] = (ends[k] || 0) + 1; });
   const endStr = Object.keys(ends).sort((a, b) => ends[b] - ends[a]).map((k) => k + ' ' + Math.round((ends[k] / Ls.length) * 100) + '%').join(', ');
   const bucket = (lo, hi) => pct(Ls.filter((l) => l.q >= lo && l.q < hi).map((l) => l.hold), 0.5);
   return {

@@ -127,11 +127,14 @@ window.ST = window.ST || {};
     CATCH: 0.9,                                   // 흔들림 끝에서 짚을 확률 = 착지 확률 × 이 값
     P_MIN: 0.06, P_MAX: 0.97, P_POW: 0.8,         // 착지 확률: 남은 주스 비율의 함수
     COST: 0.14, COST_FAIL: 0.4, COST_CATCH: 0.3,   // 착지당 주스 / 실패한 시도 / 짚기 시도 (COST 의 배율)
-    CHAIN_DECAY: 0.72, CHAIN_MAX: 3,              // 연속 실패마다 확률 감쇠 / 최대 연쇄
+    CHAIN_DECAY: 0.72, CHAIN_MAX: 4,              // 연속 실패마다 확률 감쇠 / 최대 연쇄
+    OFF_MIN: 0.25, OFF_VAR: 0.6,                  // 착지를 놓친 뒤 벽에서 아예 떨어질 확률 = MIN + VAR×(1−주스 비율).
+                                                  // 기운이 남았으면 벽을 타고 더 구르고, 바닥났으면 그 자리에서 떨어진다
     T_G: 6.5, T_VMAX: 2.2,                        // 벽을 타고 구를 때의 가속 / 종단 속도 (m/s)
     RJ_SIG: 0.34,                                 // 패드 수명 로그정규 σ. 품질과 무관하게 둔다 —
                                                   // 나쁜 던지기의 σ 를 키웠더니 오래 사는 패드가 생겨 오히려 더 버텼다
     PACE: 2.0,                                    // 패드가 닳는 속도 배율 (v2 대비)
+    PACE_Q: 0.5,                                  // 잘 던질수록 한 자세로 오래 버틴다: 배율 × (1 + PACE_Q×(0.7 − 품질))
     MICRO_RATE: 0.16,                             // 잔움직임 빈도 (/s)
   };
   let CRAWL = 'v2';
@@ -144,7 +147,7 @@ window.ST = window.ST || {};
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
   function v3Rj(q) {
-    return Math.max(0.45, Math.min(2.4, Math.exp(V3.RJ_SIG * gaussR())));
+    return Math.max(0.55, Math.min(2.4, Math.exp(V3.RJ_SIG * gaussR())));
   }
   /* 한 점(P.pivot)에 매인 강체 진자 한 스텝. th = 축에서 본 무게중심의 각 (위쪽 수직이 0, +x 쪽이 +).
    * 위에 있으면 넘어지고(역진자) 아래 있으면 흔들린다 — 옆돌기와 매달림이 같은 식이다. */
@@ -431,7 +434,8 @@ window.ST = window.ST || {};
         else if (wy < st.y - 0.01) hasBelow = true;
       });
       const belowOnly = hasBelow && !hasAbove;
-      const pace = v3 ? V3.PACE : 1;   // v3: 한 번 버티는 시간을 줄이고 움직임을 늘린다
+      // v3: 한 번 버티는 시간을 줄이고 움직임을 늘린다. 잘 던진 판은 자세마다 더 오래 버틴다
+      const pace = v3 ? V3.PACE * (1 + V3.PACE_Q * (0.7 - (st.q == null ? 0.5 : st.q))) : 1;
       if (stuck.length) {
         // 하중 분배: 무게중심보다 위(장력) 패드가 더 소모.
         // 아래만 지지 = 넘어지려는 토크를 그립이 버팀 → 추가 스트레스
@@ -474,6 +478,7 @@ window.ST = window.ST || {};
           return ev;
         }
         ev.push('fall');
+        st.end = 'drop';
         st.fallKick = { vx: st.driftX * 20, vy: 0.1, rotV: (Math.random() < 0.5 ? -1 : 1) * 3 };
         return ev;
       }
@@ -490,6 +495,7 @@ window.ST = window.ST || {};
         } else if (v3 && V3.SWING && wy >= st.y - 0.01 && st.juice > V2.JUICE_FAIL) {
           this._v3StartSwing(st, ev, left[0], null);
         } else {
+          st.end = 'hang';
           this._startPeel(st, ev, 0.05, true);
         }
         return ev;
@@ -513,8 +519,10 @@ window.ST = window.ST || {};
 
       // 벽 하단/노그립 중심 → 필-오프
       if (st.y < T.WALL_BOTTOM + TOY_R * 0.4) {
+        st.end = 'ride';
         this._startPeel(st, ev, 0.07);
       } else if (!matC) {
+        st.end = 'nogrip';
         this._startPeel(st, ev, 0.06);
       }
       return ev;
@@ -611,6 +619,7 @@ window.ST = window.ST || {};
         st.roll = null;
 
         if (!stickN) {
+          st.end = 'miss';
           ev.push('fall');
           st.fallKick = { vx: st.driftX * 25, vy: -0.15, rotV: vel * R.dir * 0.7 };
           return;
@@ -622,7 +631,7 @@ window.ST = window.ST || {};
         ev.push('land');
         // 착지 직후 하단/노그립 즉시 판정
         const T2 = ST.Physics.TUNE;
-        if (st.y < T2.WALL_BOTTOM + TOY_R * 0.4) this._startPeel(st, ev, 0.07);
+        if (st.y < T2.WALL_BOTTOM + TOY_R * 0.4) { st.end = 'ride'; this._startPeel(st, ev, 0.07); }
       }
     },
 
@@ -687,6 +696,7 @@ window.ST = window.ST || {};
         st.y = S.pivot.y - Math.cos(S.a) * S.L;
         if (P.swingT > SWING_MAX) {
           st.contacts.clear();
+          st.end = st.end || 'peel';
           ev.push('fall');
           st.fallKick = {
             vx: S.v * S.L * Math.cos(S.a),
@@ -747,7 +757,7 @@ window.ST = window.ST || {};
       st.squash = 0.7;
       st.mood = st.juice / st.juiceMax > 0.45 ? 'happy' : 'worry';
       ev.push('land');
-      if (st.y < ST.Physics.TUNE.WALL_BOTTOM + TOY_R * 0.4) this._startPeel(st, ev, 0.07);
+      if (st.y < ST.Physics.TUNE.WALL_BOTTOM + TOY_R * 0.4) { st.end = 'ride'; this._startPeel(st, ev, 0.07); }
     },
 
     _v3Release(st, pad, ev) {
@@ -806,6 +816,7 @@ window.ST = window.ST || {};
       if (!V3.CHAIN) {   // v2 와 같은 결말: 못 붙으면 낙하
         this._v3Release(st, pad, ev);
         st.roll = null;
+        st.end = 'miss';
         ev.push('fall');
         st.fallKick = { vx: st.driftX * 25, vy: -0.15, rotV: R.w * 0.7 };
         return;
@@ -857,6 +868,14 @@ window.ST = window.ST || {};
       }
       if (pad.hp <= 0) {
         this._v3Release(st, pad, ev);
+        if (this._v3PStick(st) <= 0) {
+          // 기운이 다했다: 구르지도 못하고 그 자리에서 뚝 떨어진다
+          st.swing = null;
+          st.end = 'hang';
+          ev.push('fall');
+          st.fallKick = { vx: S.w * r.L * Math.cos(r.th), vy: -0.1, rotV: S.w * 0.8 };
+          return;
+        }
         this._v3StartTumble(st, ev, S.w * r.L * Math.cos(r.th), -S.w * r.L * Math.sin(r.th), S.w);
       }
     },
@@ -885,12 +904,15 @@ window.ST = window.ST || {};
       const d = U.w * dt;
       st.angle += d;
       U.rot += Math.abs(d);
-      const fall = () => {
+      // 결말: 한 번 놓치고 떨어지면 miss, 벽을 타고 여러 번 구르다 떨어지면 cascade
+      const fall = (kind) => {
         st.tumble = null;
+        st.end = kind || (U.n >= 2 ? 'cascade' : 'miss');
         ev.push('fall');
         st.fallKick = { vx: U.vx, vy: Math.max(-0.4, U.vy * 0.2), rotV: U.w * 0.7 };
       };
-      if (st.y < T.WALL_BOTTOM + TOY_R * 0.4 || Math.abs(st.x) > T.WALL_W / 2 + TOY_R) { fall(); return; }
+      if (st.y < T.WALL_BOTTOM + TOY_R * 0.4) { fall('cascade'); return; }
+      if (Math.abs(st.x) > T.WALL_W / 2 + TOY_R) { fall('edge'); return; }
       if (U.rot < Math.max(0.6, (st.shape.rollStep || Math.PI) * 0.5) || U.t < 0.1) return;
       U.rot = 0;
       st.juice -= V3.COST * V3.COST_FAIL * (0.6 + 0.8 * Math.random());
@@ -900,7 +922,8 @@ window.ST = window.ST || {};
         return;
       }
       U.n++;
-      if (U.n >= V3.CHAIN_MAX || st.juice <= V2.JUICE_FAIL) fall();
+      const jr = Math.max(0, Math.min(1, (st.juice - V2.JUICE_FAIL) / (V2.JUICE0 + V2.JUICE_Q - V2.JUICE_FAIL)));
+      if (U.n >= V3.CHAIN_MAX || st.juice <= V2.JUICE_FAIL || Math.random() < V3.OFF_MIN + V3.OFF_VAR * (1 - jr)) fall();
     },
 
     /* 버티는 동안의 잔움직임: 패드 하나가 잠깐 떨어졌다 붙는다. 그립은 깎이기만 한다 (절대 늘지 않는다).
