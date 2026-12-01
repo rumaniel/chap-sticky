@@ -219,6 +219,37 @@ window.ST = window.ST || {};
       rings: { cx: 0.5, cy: 0.50, radii: [0.10, 0.20, 0.31, 0.44], mults: [4, 3, 2, 1] },
       ringStyle: { rgb: '255,255,255' },
       scene: { ceil: '#fff4d8', side: '#ffd98f', floor: ['#e3ab6c', '#d39654'], seam: '#ad7238' },
+      /* 교실 소품 — 책상·가방·화분(바닥), 형광등(천장), 시계·게시판·지도·창문(옆벽).
+       * 던지는 자리(가운데 통로)와 왼쪽 게이지 띠는 비운다. 화면이 길거나 넓을 때만 보이는 것이 많다 */
+      drawProps(c, room) {
+        const P = ST.Props, S = P.S, F = P.F;
+        const wood = { top: '#f0c688', dark: '#557f5c' }; // 상판은 바닥보다 밝게, 다리는 칠판 초록 — 체크 바닥에 묻히지 않게
+        const green = '#6f9f72', greenD = '#557f5c';
+        // 옆벽 — 벽에서 멀어질수록(t↑) 가깝고 크다. 왼쪽: 시계 · 게시판 · 창문
+        const board = { frame: '#d39a55', cork: '#f3b98c', note: '#fff3d6' };
+        const win = { frame: '#d39a55', glass: '#a9d2ee', shine: 'rgba(255,255,255,0.65)' };
+        P.onFace(c, room.sideL, 0.62, 0.98, 0.215, 0.275, (k) => F.clock(k, { rim: '#d39a55', face: '#fff7e3', hand: greenD }));
+        P.onFace(c, room.sideL, 1.25, 2.2, 0.3, 0.47, (k) => F.board(k, board));
+        P.onFace(c, room.sideL, 2.9, 4.6, 0.27, 0.47, (k) => F.window(k, win));
+        // 오른쪽: 지도 · 창문
+        P.onFace(c, room.sideR, 0.7, 1.75, 0.25, 0.45, (k) => F.map(k, { rod: greenD, sea: '#a9d2ee', land: green }));
+        P.onFace(c, room.sideR, 2.5, 4.2, 0.27, 0.47, (k) => F.window(k, win));
+        // 천장 형광등 두 줄 (긴 화면에서 HUD 위로 보인다)
+        const light = { frame: '#ecd6a4', tube: '#ffffff' };
+        [1.05, 2.1].forEach((t) => {
+          P.onFace(c, room.ceil, 0.2, 0.42, t, t + 0.16, (k) => F.light(k, light));
+          P.onFace(c, room.ceil, 0.58, 0.8, t, t + 0.16, (k) => F.light(k, light));
+        });
+        // 바닥 — 뒤 → 앞 순서로 그려야 겹침이 맞다. 벽 캐시가 이 위에 덮이므로 소품 머리가
+        // 벽 밑(y≈461)보다 위로 올라가면 잘린다 → v 0.4 보다 앞에 둔다
+        P.at(c, room.floor(0.88, 0.44), (k) => S.plant(k, { pot: '#d98a5c', potDark: '#bf7146', leaf: green, leafDark: greenD }), 1.25);
+        P.at(c, room.floor(0.13, 0.43), (k) => S.chair(k, wood), 1.2);
+        P.at(c, room.floor(0.19, 0.55), (k) => S.desk(k, wood), 1.2);
+        P.at(c, room.floor(0.84, 0.66), (k) => S.bag(k, { body: green, pocket: '#f3b98c' }), 1.2);
+        // 앞바닥 (긴 화면에서만 보인다)
+        P.at(c, room.floor(0.2, 1.17), (k) => S.books(k, { a: green, b: '#d98a5c', page: '#fff3d6' }), 1.15);
+        P.at(c, room.floor(0.82, 1.2), (k) => S.globe(k, { sea: '#a9d2ee', land: green, stand: greenD }), 1.25);
+      },
       spots: [
         { x: 0.30, y: 0.62, r: 0.06, bonus: 120, icon: '100' },
         { x: 0.68, y: 0.55, r: 0.06, bonus: 120, icon: 'A+' },
