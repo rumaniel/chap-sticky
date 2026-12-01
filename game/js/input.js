@@ -9,6 +9,18 @@ window.ST = window.ST || {};
   const MIN_FLICK = 0.38;  // px/ms 미만이면 던지기 취소
   const SPIN_R_MIN = 10;   // 스핀 인식 최소 반경(px)
 
+  /* 손가락 속도 → 던지기 세기 배율. 1 = 지금까지의 값.
+   * 플레이테스트(2026-12-01)에서 "살살 던져야 간신히 붙는다"는 평이 나왔다. 기본 벽(거실)에서
+   * 붙는 손가락 속도가 초속 5~28cm 이고 그 위는 튕긴다 — 평소의 플릭보다 느리다.
+   * 배율을 낮추면 같은 세기를 내는 데 더 빠른 손놀림이 필요해진다. 물리·게이지·판정은 배율을
+   * 곱한 뒤의 값을 쓰므로 밸런스와 시뮬 기준선은 그대로다.
+   * 시험용: 주소에 ?sens=0.5 */
+  let SENS = 1;
+  try {
+    const m = typeof location !== 'undefined' && /[?&]sens=([0-9.]+)/.exec(location.search);
+    if (m) SENS = Math.max(0.2, Math.min(1.5, Number(m[1]) || 1));
+  } catch (e) { /* 주소를 못 읽으면 기본값 */ }
+
   const samples = []; // {x, y, t}
   let holding = false;
   let enabled = false;
@@ -20,6 +32,7 @@ window.ST = window.ST || {};
   const Input = {
     holding: false,
     MIN_FLICK,
+    get sens() { return SENS; },
     pos: { x: 0, y: 0 },       // 현재 포인터(가상 좌표)
     spinCharge: 0,             // 시각화용 누적 스핀
     spinVel: 0,
@@ -138,8 +151,8 @@ window.ST = window.ST || {};
       const wl = samples[samples.length - 1];
       if (wf && wl.t > wf.t) {
         const dtw = wl.t - wf.t;
-        this.liveFlick.vx = this.liveFlick.vx * 0.55 + ((wl.x - wf.x) / dtw) * 0.45;
-        this.liveFlick.vy = this.liveFlick.vy * 0.55 + ((wl.y - wf.y) / dtw) * 0.45;
+        this.liveFlick.vx = this.liveFlick.vx * 0.55 + ((wl.x - wf.x) / dtw) * SENS * 0.45;
+        this.liveFlick.vy = this.liveFlick.vy * 0.55 + ((wl.y - wf.y) / dtw) * SENS * 0.45;
         this.liveSpeed = Math.hypot(this.liveFlick.vx, this.liveFlick.vy);
       }
       this._lastMoveAt = now;
@@ -163,7 +176,7 @@ window.ST = window.ST || {};
       let flick = { vx: 0, vy: 0 };
       if (first && last && last.t > first.t) {
         const dt = last.t - first.t;
-        flick = { vx: (last.x - first.x) / dt, vy: (last.y - first.y) / dt };
+        flick = { vx: ((last.x - first.x) / dt) * SENS, vy: ((last.y - first.y) / dt) * SENS };
       }
       const speed = Math.hypot(flick.vx, flick.vy);
       const spinOut = { charge: spinAccum, vel: spinVel };
