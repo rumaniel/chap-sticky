@@ -270,8 +270,6 @@ window.ST = window.ST || {};
           c.fill();
         }
       }
-      // 방 소품 — 맵마다 (materials.js). 그늘·비네트보다 먼저 그려 같이 눌리게 한다
-      if (this.map.drawProps) this.map.drawProps(c, room, b);
       // 벽 밑 그늘 + 앞쪽 비네트 (조작 영역의 글자·게이지가 읽히게)
       let g = c.createLinearGradient(0, B, 0, B + 26);
       g.addColorStop(0, 'rgba(51,32,77,0.3)'); g.addColorStop(1, 'rgba(51,32,77,0)');
