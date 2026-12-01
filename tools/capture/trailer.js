@@ -66,6 +66,7 @@
   ST.I18N.setLang(LANG);
   cv.width = GW; cv.height = GH;
   ST.view.scale = VS;
+  ST.view.ox = ST.view.oy = 0; ST.view.locked = true; // 창 크기와 무관하게 480×800 만 찍는다 (main.js resize 가 건드리지 않게)
 
   // ── 수학 ──────────────────────────────────────────────────────────────
   const c01 = (t) => Math.max(0, Math.min(1, t));

@@ -22,6 +22,7 @@
   function bigCanvas() {
     cv.width = 960; cv.height = 1600;
     ST.view.scale = 2;
+    ST.view.ox = ST.view.oy = 0; ST.view.locked = true; // 창 크기와 무관하게 480×800 만 찍는다 (main.js resize 가 건드리지 않게)
   }
   function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   function step(n) { for (let i = 0; i < n; i++) G.update(1 / 60); }
