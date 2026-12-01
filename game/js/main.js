@@ -221,58 +221,75 @@ window.ST = window.ST || {};
     },
 
     /* 벽 바깥 — 천장·옆벽·바닥을 방 상자처럼 그려 한 장으로 굳힌다 (프레임마다 그리면
-     * 체크 바닥만 50면). 벽 사각형과 화면 모서리를 이은 선이 원근을 만든다. */
+     * 체크 바닥만 50면). 벽 모서리에서 뻗는 이음선 네 줄이 원근을 만든다 (room.js).
+     * 화면이 3:5 가 아니면 보이는 영역(ST.View.bounds)이 넓어지고, 같은 이음선을 그만큼 더 늘린다. */
     buildSceneCache() {
       const v = ST.view, r = this.wallRect, Q = 2;
       const P = this.map.scene;
-      const cv = document.createElement('canvas');
+      const b = ST.View.bounds(v);
+      const room = ST.Room.make(r, b);
+      this.room = room;
       const PAD = SCENE_PAD; // 화면 밖 여백 — 셰이크로 흔들려도 가장자리가 비지 않게
-      cv.width = (v.w + PAD * 2) * Q; cv.height = (v.h + PAD * 2) * Q;
+      const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+      const cv = document.createElement('canvas');
+      cv.width = Math.round((bw + PAD * 2) * Q); cv.height = Math.round((bh + PAD * 2) * Q);
       const c = cv.getContext('2d');
       c.scale(Q, Q);
-      c.translate(PAD, PAD);
+      c.translate(PAD - b.x0, PAD - b.y0);
       const L = r.x, Rr = r.x + r.w, Tp = r.y, B = r.y + r.h;
-      const OUT = 60;
+      const X0 = b.x0 - PAD, FW = bw + PAD * 2;
+      // 이음선 끝 — 보이는 영역(+여백)을 넉넉히 벗어난 곳
+      const tC = room.tMaxCeil * 1.3 + 0.5, tS = room.tMaxSide * 1.3 + 0.5;
+      const cl = room.ceil(0, tC), cr = room.ceil(1, tC);
+      const fl = room.sideL(tS, 1), fr = room.sideR(tS, 1);
+      // 옆벽 (천장보다 한 톤 깊게) — 바탕 전체. 그 위에 천장과 바닥을 얹는다
+      c.fillStyle = P.side;
+      c.fillRect(X0, b.y0 - PAD, FW, bh + PAD * 2);
       // 천장
       c.fillStyle = P.ceil;
-      c.fillRect(-OUT, -OUT, v.w + OUT * 2, Tp + OUT);
-      // 옆벽 (천장보다 한 톤 깊게)
-      c.fillStyle = P.side;
       c.beginPath();
-      c.moveTo(-OUT, -OUT); c.lineTo(L, Tp); c.lineTo(L, B); c.lineTo(-OUT, v.h); c.closePath();
-      c.moveTo(v.w + OUT, -OUT); c.lineTo(Rr, Tp); c.lineTo(Rr, B); c.lineTo(v.w + OUT, v.h); c.closePath();
+      c.moveTo(cl.x, cl.y); c.lineTo(L, Tp); c.lineTo(Rr, Tp); c.lineTo(cr.x, cr.y); c.closePath();
       c.fill();
       // 바닥 — 원근 체크. 열은 소실 방향으로 모이고 행은 가까울수록 넓다
       const COLS = 8, ROWS = 6;
-      const xa = (i, k) => {
-        const top = L + (r.w * i) / COLS, bot = -OUT + ((v.w + OUT * 2) * i) / COLS;
-        return top + (bot - top) * k;
-      };
-      const ya = (j) => B + (v.h - B) * Math.pow(j / ROWS, 1.7);
-      for (let j = 0; j < ROWS; j++) {
-        const k0 = (ya(j) - B) / (v.h - B), k1 = (ya(j + 1) - B) / (v.h - B);
+      c.fillStyle = P.floor[1];
+      c.beginPath();
+      c.moveTo(L, B); c.lineTo(Rr, B); c.lineTo(fr.x, fr.y); c.lineTo(fl.x, fl.y); c.closePath();
+      c.fill();
+      const rows = Math.ceil(room.vMax * 1.15 * ROWS) + 1; // 여백까지 덮게 넉넉히
+      for (let j = 0; j < rows; j++) {
         for (let i = 0; i < COLS; i++) {
+          const p00 = room.floor(i / COLS, j / ROWS), p10 = room.floor((i + 1) / COLS, j / ROWS);
+          const p11 = room.floor((i + 1) / COLS, (j + 1) / ROWS), p01 = room.floor(i / COLS, (j + 1) / ROWS);
           c.fillStyle = P.floor[(i + j) % 2];
           c.beginPath();
-          c.moveTo(xa(i, k0), ya(j)); c.lineTo(xa(i + 1, k0), ya(j));
-          c.lineTo(xa(i + 1, k1), ya(j + 1) + 0.5); c.lineTo(xa(i, k1), ya(j + 1) + 0.5);
+          c.moveTo(p00.x, p00.y); c.lineTo(p10.x, p10.y);
+          c.lineTo(p11.x, p11.y + 0.5); c.lineTo(p01.x, p01.y + 0.5);
           c.fill();
         }
       }
+      // 방 소품 — 맵마다 (materials.js). 그늘·비네트보다 먼저 그려 같이 눌리게 한다
+      if (this.map.drawProps) this.map.drawProps(c, room, b);
       // 벽 밑 그늘 + 앞쪽 비네트 (조작 영역의 글자·게이지가 읽히게)
       let g = c.createLinearGradient(0, B, 0, B + 26);
       g.addColorStop(0, 'rgba(51,32,77,0.3)'); g.addColorStop(1, 'rgba(51,32,77,0)');
       c.fillStyle = g;
-      c.fillRect(-OUT, B, v.w + OUT * 2, 26);
-      g = c.createLinearGradient(0, v.h - 150, 0, v.h);
+      // 그늘은 바닥에만 진다 — 넓은 화면에서 옆벽을 가로지르는 띠가 되지 않게 바닥 모양으로 자른다
+      c.save();
+      c.beginPath();
+      c.moveTo(L, B); c.lineTo(Rr, B); c.lineTo(fr.x, fr.y); c.lineTo(fl.x, fl.y); c.closePath();
+      c.clip();
+      c.fillRect(X0, B, FW, 26);
+      c.restore();
+      g = c.createLinearGradient(0, b.y1 - 150, 0, b.y1);
       g.addColorStop(0, 'rgba(51,32,77,0)'); g.addColorStop(1, 'rgba(51,32,77,0.28)');
       c.fillStyle = g;
-      c.fillRect(-OUT, v.h - 150, v.w + OUT * 2, 150);
+      c.fillRect(X0, b.y1 - 150, FW, 150 + PAD);
       // 모서리 이음선
       c.strokeStyle = P.seam; c.lineWidth = 2; c.lineCap = 'round';
       c.beginPath();
-      c.moveTo(-OUT, -OUT); c.lineTo(L, Tp); c.moveTo(v.w + OUT, -OUT); c.lineTo(Rr, Tp);
-      c.moveTo(L, B); c.lineTo(-OUT, v.h); c.moveTo(Rr, B); c.lineTo(v.w + OUT, v.h);
+      c.moveTo(cl.x, cl.y); c.lineTo(L, Tp); c.moveTo(cr.x, cr.y); c.lineTo(Rr, Tp);
+      c.moveTo(L, B); c.lineTo(fl.x, fl.y); c.moveTo(Rr, B); c.lineTo(fr.x, fr.y);
       c.stroke();
       // 던지는 자리 표시
       c.setLineDash([9, 8]);
@@ -282,9 +299,9 @@ window.ST = window.ST || {};
       c.stroke();
       c.setLineDash([]);
       this.sceneCache = cv;
+      this.sceneBox = { x: b.x0 - PAD, y: b.y0 - PAD, w: bw + PAD * 2, h: bh + PAD * 2 };
       this.sceneDirty = false;
     },
-
     /* 보너스 스팟 아이콘 — 무테 벡터 (캐릭터와 동일한 소프트 스타일). 칠판 텍스트는 분필 낙서 유지 */
     _spotIcon(c, icon, x, y, rad) {
       const s = rad * 0.62;
@@ -741,7 +758,8 @@ window.ST = window.ST || {};
       if (this.map) {
         const r = this.wallRect;
         // 방 (천장·옆벽·바닥) → 벽 → 벽 테두리
-        ctx.drawImage(this.sceneCache, -SCENE_PAD, -SCENE_PAD, v.w + SCENE_PAD * 2, v.h + SCENE_PAD * 2);
+        const sb = this.sceneBox;
+        ctx.drawImage(this.sceneCache, sb.x, sb.y, sb.w, sb.h);
         ctx.drawImage(this.wallCache, r.x, r.y, r.w, r.h);
         ctx.strokeStyle = A.C.ink;
         ctx.lineWidth = 3.5;
