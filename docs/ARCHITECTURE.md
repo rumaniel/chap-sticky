@@ -15,7 +15,7 @@
 | `achievements.js` | 업적 12개의 판정 (플랫폼 무관, DOM 없음) | `Achievements.recordThrow/recordRound/sync/list`, `onUnlock` — 통계는 `score.js` 의 세이브에 둔다 |
 | `physics.js` | 투영·비행 적분·이펙트 | `Physics.project/unproject/makeThrow/stepFlight`, `FX` |
 | `input.js` | 포인터 통합, 플릭·스핀 제스처 | `Input.enable/disable/tick`, 콜백 `onThrow(flick,spin)` 등 |
-| `sticky.js` | **부착 판정 + 크롤 물리 v2** | `Sticky.resolveImpact/createStuck/update`, `V2` 튜닝 |
+| `sticky.js` | **부착 판정 + 크롤 물리** (v3 가 기본, `?crawl=v2` 로 예전 동작) | `Sticky.resolveImpact/createStuck/update`, `V2` · `V3` 튜닝. 단계: settle → hold ⇄ roll(옆돌기) / swing(매달림) / tumble(벽을 타고 구름) → peel·낙하. 결말은 `st.end` |
 | `ui.js` | DOM 화면(타이틀~결과), 카드 | `UI.init/show/showGame/showResult/showBoard` |
 | `modes.js` | 세션 흐름(연습/파티/동시시뮬) | `Modes.startPractice/startParty/onThrowEnd/onSimulEnd` |
 | `main.js` | 캔버스 루프·씬 렌더·**Game 상태머신** | `Game`, resize, boot |

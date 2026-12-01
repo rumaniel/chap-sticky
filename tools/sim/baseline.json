@@ -4,73 +4,73 @@
   "maps": {
     "chalk": {
       "stuck": 100,
-      "perfect": 25,
-      "curve": 17.7,
-      "spot": 27,
+      "perfect": 24.7,
+      "curve": 21.3,
+      "spot": 41.3,
       "perSpot": [
-        11,
-        16
+        20.3,
+        21
       ],
-      "hold50": 10.6,
-      "holdMax": 12.7,
-      "score": 600
+      "hold50": 13.7,
+      "holdMax": 24.4,
+      "score": 610
     },
     "room": {
-      "stuck": 97.7,
-      "perfect": 22.7,
-      "curve": 17.3,
-      "spot": 28,
+      "stuck": 98.3,
+      "perfect": 26.3,
+      "curve": 16,
+      "spot": 41,
       "perSpot": [
-        14,
-        14.3
+        23.3,
+        17.7
       ],
-      "hold50": 8.3,
-      "holdMax": 9.8,
-      "score": 482
+      "hold50": 10.3,
+      "holdMax": 16.4,
+      "score": 470
     },
     "glass": {
-      "stuck": 70.3,
-      "perfect": 8.7,
-      "curve": 16.3,
-      "spot": 32,
+      "stuck": 71.3,
+      "perfect": 8.3,
+      "curve": 11.3,
+      "spot": 29,
       "perSpot": [
-        21,
-        11
+        16.3,
+        12.7
       ],
-      "hold50": 4.2,
-      "holdMax": 6.3,
-      "score": 125
+      "hold50": 3.5,
+      "holdMax": 10.2,
+      "score": 113
     },
     "fridge": {
-      "stuck": 92,
-      "perfect": 18,
-      "curve": 23.7,
-      "spot": 49,
+      "stuck": 89.3,
+      "perfect": 23.3,
+      "curve": 14,
+      "spot": 65.3,
       "perSpot": [
-        9.7,
-        16.7,
-        33.7
+        18.3,
+        20,
+        41
       ],
-      "hold50": 8.2,
-      "holdMax": 10,
-      "score": 461
+      "hold50": 9.3,
+      "holdMax": 17.6,
+      "score": 482
     }
   },
   "holds": {
     "man": {
-      "p50": 10.6,
-      "p90": 11.7,
-      "max": 12.7
+      "p50": 13.7,
+      "p90": 17.9,
+      "max": 24.4
     },
     "octo": {
-      "p50": 13.5,
-      "p90": 14.6,
-      "max": 16.1
+      "p50": 16.4,
+      "p90": 20.8,
+      "max": 30.1
     },
     "star": {
-      "p50": 12,
-      "p90": 13.2,
-      "max": 14.3
+      "p50": 14.2,
+      "p90": 17.8,
+      "max": 24.2
     }
   }
 }

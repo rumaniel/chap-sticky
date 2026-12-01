@@ -211,7 +211,7 @@ window.ST = window.ST || {};
       achDisc(ctx, 52, 70, 4.5, C.blue, 2.5);
     },
     HOLD_10(ctx) { achWatch(ctx, '10'); },
-    HOLD_15(ctx) { achWatch(ctx, '15'); },
+    HOLD_15(ctx) { achWatch(ctx, '20'); },   // 문턱이 20초로 올랐다 (achievements.js)
     CURVE_15(ctx) {
       const path = () => { ctx.beginPath(); ctx.moveTo(22, 76); ctx.quadraticCurveTo(26, 22, 68, 32); };
       inkPen(ctx, 16); path(); ctx.stroke();
@@ -227,8 +227,9 @@ window.ST = window.ST || {};
       starPath(ctx, 50, 50, 8, 0.5); inkPen(ctx, 3); ctx.stroke(); ctx.fillStyle = C.yellow; ctx.fill();
     },
     SPOT_R3(ctx) {
-      [[50, 31], [30, 65], [70, 65]].forEach(([x, y]) => {
-        starPath(ctx, x, y, 17, 0.52); inkPen(ctx, 6); ctx.stroke(); ctx.fillStyle = C.yellowHi; ctx.fill();
+      // 별 넷 = 스팟 4개 (문턱이 3 → 4 로 올랐다)
+      [[31, 32], [69, 32], [31, 68], [69, 68]].forEach(([x, y]) => {
+        starPath(ctx, x, y, 14, 0.52); inkPen(ctx, 6); ctx.stroke(); ctx.fillStyle = C.yellowHi; ctx.fill();
       });
     },
     PARTY_8(ctx) {

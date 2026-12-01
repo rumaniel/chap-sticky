@@ -1,4 +1,4 @@
-/* 찹! 찐득이 - 부착/크롤 물리 v2 (그립 주도)
+/* 찹! 찐득이 - 부착/크롤 물리 (그립 주도). 크롤은 v3 가 기본 — 아래 V3 주석
  *
  * 부착: 접촉한 각 끈적 패드 위치의 머테리얼로 개별 연산 (멀티 머테리얼 존)
  * 크롤 v2:
@@ -107,6 +107,65 @@ window.ST = window.ST || {};
   }
   const SWING_MAX = 1.05;
 
+  /* ── 크롤 v3 (기본. 2026-12-01 부터) ────────────────────────────────────────
+   * v2 는 매판 같은 대본이 돈다 (칠판×찐득맨: 구르기 2~3회가 95%, 간격의 변동계수 0.11,
+   * 결말의 97% 가 "구른 뒤 재부착 실패" — tools/sim/crawl.js). v3 는 동작을 지지 형태에서 끌어낸다.
+   *   PIVOT  아래 지지가 버티다 약한 쪽이 떨어지고, 남은 한 점을 축으로 옆돌기.
+   *          방향은 동전이 아니라 무게중심이 축의 어느 쪽인가 (진자 운동 그대로)
+   *   CHAIN  착지는 확률이다. 못 붙으면 멈추지 않고 벽을 타고 한 번 더 구른다
+   *   SWING  위 한 점에 매달리면 진자. 흔들림 끝에서 빈 팔이 벽을 짚으면 이어진다
+   *   NOISE  패드 수명을 로그정규로 (짧은 멈춤이 많고 가끔 아주 길다)
+   *   MICRO  버티는 동안의 잔움직임 (패드 하나가 떨어졌다 붙는다)
+   * 예전 동작과 비교: 주소에 ?crawl=v2, 또는 ST.Sticky.crawl = 'v2'. 스위치 다섯 개는 따로 끌 수 있다.
+   * v2 경로에는 난수 호출을 하나도 더하지 않았다 — v2 로 돌리면 2026-12-01 이전과 같은 결과가 나온다
+   * (tools/sim/crawl.js 가 두 버전을 같은 던지기로 나란히 잰다).
+   * 끝나는 보장: 다시 붙는 모든 경로(착지·짚기·잔움직임)가 주스를 쓰고, 주스가 바닥나면 붙을 확률이 0 이다. */
+  const V3 = {
+    PIVOT: true, CHAIN: true, SWING: true, NOISE: true, MICRO: true,
+    PIV_G: 7.5, PIV_LMIN: 0.11, PIV_DAMP: 0.9,   // 진자: 유효 중력 / 최소 팔 길이 / 감쇠
+    SW_DAMP: 0.55, SW_STRESS: 1.6,                // 매달림: 감쇠 / 축 패드가 닳는 배율
+    SW_KICK_MIN: 1.4, SW_KICK_VAR: 1.4,           // 매달리기 시작할 때의 첫 흔들림 (rad/s)
+    CATCH: 0.9,                                   // 흔들림 끝에서 짚을 확률 = 착지 확률 × 이 값
+    P_MIN: 0.06, P_MAX: 0.97, P_POW: 0.8,         // 착지 확률: 남은 주스 비율의 함수
+    COST: 0.14, COST_FAIL: 0.4, COST_CATCH: 0.3,   // 착지당 주스 / 실패한 시도 / 짚기 시도 (COST 의 배율)
+    CHAIN_DECAY: 0.72, CHAIN_MAX: 4,              // 연속 실패마다 확률 감쇠 / 최대 연쇄
+    OFF_MIN: 0.25, OFF_VAR: 0.6,                  // 착지를 놓친 뒤 벽에서 아예 떨어질 확률 = MIN + VAR×(1−주스 비율).
+                                                  // 기운이 남았으면 벽을 타고 더 구르고, 바닥났으면 그 자리에서 떨어진다
+    T_G: 6.5, T_VMAX: 2.2,                        // 벽을 타고 구를 때의 가속 / 종단 속도 (m/s)
+    RJ_SIG: 0.34,                                 // 패드 수명 로그정규 σ. 품질과 무관하게 둔다 —
+                                                  // 나쁜 던지기의 σ 를 키웠더니 오래 사는 패드가 생겨 오히려 더 버텼다
+    PACE: 1.8,                                    // 패드가 닳는 속도 배율 (v2 대비)
+    PACE_Q: 0.5,                                  // 잘 던질수록 한 자세로 오래 버틴다: 배율 × (1 + PACE_Q×(0.7 − 품질))
+    MICRO_RATE: 0.16,                             // 잔움직임 빈도 (/s)
+  };
+  let CRAWL = 'v3';
+  try {
+    if (typeof location !== 'undefined' && /[?&]crawl=v2\b/.test(location.search)) CRAWL = 'v2';
+  } catch (e) { /* 주소를 못 읽으면 기본값 */ }
+
+  function gaussR() {
+    const u = Math.max(1e-9, Math.random()), v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function v3Rj(q) {
+    return Math.max(0.55, Math.min(2.4, Math.exp(V3.RJ_SIG * gaussR())));
+  }
+  /* 한 점(P.pivot)에 매인 강체 진자 한 스텝. th = 축에서 본 무게중심의 각 (위쪽 수직이 0, +x 쪽이 +).
+   * 위에 있으면 넘어지고(역진자) 아래 있으면 흔들린다 — 옆돌기와 매달림이 같은 식이다. */
+  function pendStep(st, P, dt, damp) {
+    const rx = st.x - P.pivot.x, ry = st.y - P.pivot.y;
+    const L = Math.max(0.05, Math.hypot(rx, ry));
+    let th = Math.atan2(rx, ry);
+    P.w += ((V3.PIV_G / Math.max(V3.PIV_LMIN, L)) * Math.sin(th) - damp * P.w) * dt;
+    const d = Math.max(-0.3, Math.min(0.3, P.w * dt));   // 프레임당 회전 상한 (안정성)
+    th += d;
+    st.x = P.pivot.x + Math.sin(th) * L;
+    st.y = P.pivot.y + Math.cos(th) * L;
+    st.angle += d;   // 화면(y 아래+)의 시계 방향 = 월드에서 위→+x 로 도는 방향
+    P.turned += Math.abs(d);
+    return { th, L };
+  }
+
   // v2 튜닝 (시뮬로 조정)
   const V2 = {
     PADK: 6.0,          // 패드 감쇠 배율
@@ -155,7 +214,9 @@ window.ST = window.ST || {};
   }
 
   const Sticky = {
-    TOY_R, V2, pointWorld, K_MAX, SWEET,
+    TOY_R, V2, V3, pointWorld, K_MAX, SWEET,
+    get crawl() { return CRAWL; },
+    set crawl(v) { CRAWL = v === 'v3' ? 'v3' : 'v2'; },
     TANGENT_K, TANGENT_DIV, PERFECT_BASE,
     impulseOf, straightImpulse, adhesionLimit, solveSweet, gaugeBand, perfectBand,
 
@@ -284,6 +345,7 @@ window.ST = window.ST || {};
         });
         if (stuck) st.contacts.add(p.id);
       });
+      if (CRAWL === 'v3' && V3.NOISE) st.pads.forEach((p) => { p.rj = v3Rj(st.q); });
       return st;
     },
 
@@ -293,7 +355,7 @@ window.ST = window.ST || {};
     displayContacts(st, time) {
       const out = new Set();
       for (const p of st.pads) {
-        if (!p.stuck) continue;
+        if (!p.stuck || p.flick > 0) continue;
         if (p.hp > 0.3 || Math.sin(time * 14 + p.id.length) > -0.2) out.add(p.id);
       }
       return out;
@@ -311,14 +373,26 @@ window.ST = window.ST || {};
       st.sqV *= Math.exp(-dt * 6);
       st.squash += st.sqV * dt;
       st.gh = Math.max(0, st.juice / st.juiceMax);
+      if (CRAWL === 'v3') for (const p of st.pads) if (p.flick > 0) p.flick -= dt;
 
       if (st.phase === 'peel') {
         this._updatePeel(st, dt, ev);
         return ev;
       }
 
+      // 벽에서 떨어져 구르는 중 — 버티는 시간으로 세지 않는다 (v3)
+      if (st.phase === 'tumble') {
+        this._v3Tumble(st, dt, ev);
+        return ev;
+      }
+
       st.holdTime += dt;
       const T = ST.Physics.TUNE;
+
+      if (st.phase === 'swing') {
+        this._v3Swing(st, dt, ev);
+        return ev;
+      }
 
       if (st.phase === 'settle') {
         if (st.phaseT > V2.SETTLE) { st.phase = 'hold'; st.phaseT = 0; }
@@ -326,9 +400,11 @@ window.ST = window.ST || {};
       }
 
       if (st.phase === 'roll') {
-        this._updateRoll(st, dt, ev);
+        if (st.roll.v3) this._v3Pivot(st, dt, ev);
+        else this._updateRoll(st, dt, ev);
         return ev;
       }
+      const v3 = CRAWL === 'v3';
 
       // ---------- hold: 패드 하중 감쇠 ----------
       const matC = ST.Materials.materialAt(st.map, st.x, st.y);
@@ -360,6 +436,8 @@ window.ST = window.ST || {};
         else if (wy < st.y - 0.01) hasBelow = true;
       });
       const belowOnly = hasBelow && !hasAbove;
+      // v3: 한 번 버티는 시간을 줄이고 움직임을 늘린다. 잘 던진 판은 자세마다 더 오래 버틴다
+      const pace = v3 ? V3.PACE * (1 + V3.PACE_Q * (0.7 - (st.q == null ? 0.5 : st.q))) : 1;
       if (stuck.length) {
         // 하중 분배: 무게중심보다 위(장력) 패드가 더 소모.
         // 아래만 지지 = 넘어지려는 토크를 그립이 버팀 → 추가 스트레스
@@ -376,9 +454,11 @@ window.ST = window.ST || {};
           const m = ST.Materials.materialAt(st.map, wpos.x, wpos.y);
           if (!m) { p.hp = 0; continue; } // 크롤로 노그립 존 진입
           const share = (load / wsum) * stuck.length; // 평균 1
-          p.hp -= m.decay * st.shape.decayMod * share * stress * V2.PADK * (p.rj || 1) * dt;
+          p.hp -= m.decay * st.shape.decayMod * share * stress * V2.PADK * (p.rj || 1) * pace * dt;
         }
       }
+
+      if (v3 && V3.MICRO) this._v3Micro(st, dt, ev, stuck);
 
       // 죽은 패드 정리
       for (const p of st.pads) {
@@ -395,7 +475,12 @@ window.ST = window.ST || {};
       st.mood = st.juice / st.juiceMax > 0.45 ? 'happy' : 'worry';
 
       if (left.length === 0) {
+        if (v3 && V3.CHAIN && st.juice > V2.JUICE_FAIL) {
+          this._v3StartTumble(st, ev, st.driftX * 20, -0.1, (Math.random() < 0.5 ? -1 : 1) * 4);
+          return ev;
+        }
         ev.push('fall');
+        st.end = 'drop';
         st.fallKick = { vx: st.driftX * 20, vy: 0.1, rotV: (Math.random() < 0.5 ? -1 : 1) * 3 };
         return ev;
       }
@@ -405,8 +490,14 @@ window.ST = window.ST || {};
         // 위에 매달린 상태면 진자 스윙 낙하
         const wy = pointWorld(st, left[0].def).y;
         if (wy < st.y - 0.01 && st.juice > V2.JUICE_FAIL) {
-          if (left[0].hp / left[0].hp0 < V2.TOPPLE_RATIO) this._startRoll(st, ev, left);
+          if (left[0].hp / left[0].hp0 < V2.TOPPLE_RATIO) {
+            if (v3 && V3.PIVOT) this._v3StartPivot(st, ev, left[0]);
+            else this._startRoll(st, ev, left);
+          }
+        } else if (v3 && V3.SWING && wy >= st.y - 0.01 && st.juice > V2.JUICE_FAIL) {
+          this._v3StartSwing(st, ev, left[0], null);
         } else {
+          st.end = 'hang';
           this._startPeel(st, ev, 0.05, true);
         }
         return ev;
@@ -422,15 +513,18 @@ window.ST = window.ST || {};
       if (below2 && !above2) {
         const minRatio = Math.min(...left.map((p) => p.hp / p.hp0));
         if (minRatio < V2.TOPPLE_RATIO) {
-          this._startRoll(st, ev, left);
+          if (v3 && V3.PIVOT) this._v3TopplePivot(st, ev, left);
+          else this._startRoll(st, ev, left);
           return ev;
         }
       }
 
       // 벽 하단/노그립 중심 → 필-오프
       if (st.y < T.WALL_BOTTOM + TOY_R * 0.4) {
+        st.end = 'ride';
         this._startPeel(st, ev, 0.07);
       } else if (!matC) {
+        st.end = 'nogrip';
         this._startPeel(st, ev, 0.06);
       }
       return ev;
@@ -527,6 +621,7 @@ window.ST = window.ST || {};
         st.roll = null;
 
         if (!stickN) {
+          st.end = 'miss';
           ev.push('fall');
           st.fallKick = { vx: st.driftX * 25, vy: -0.15, rotV: vel * R.dir * 0.7 };
           return;
@@ -538,7 +633,7 @@ window.ST = window.ST || {};
         ev.push('land');
         // 착지 직후 하단/노그립 즉시 판정
         const T2 = ST.Physics.TUNE;
-        if (st.y < T2.WALL_BOTTOM + TOY_R * 0.4) this._startPeel(st, ev, 0.07);
+        if (st.y < T2.WALL_BOTTOM + TOY_R * 0.4) { st.end = 'ride'; this._startPeel(st, ev, 0.07); }
       }
     },
 
@@ -603,6 +698,7 @@ window.ST = window.ST || {};
         st.y = S.pivot.y - Math.cos(S.a) * S.L;
         if (P.swingT > SWING_MAX) {
           st.contacts.clear();
+          st.end = st.end || 'peel';
           ev.push('fall');
           st.fallKick = {
             vx: S.v * S.L * Math.cos(S.a),
@@ -613,6 +709,241 @@ window.ST = window.ST || {};
       }
     },
   };
+
+  Object.assign(Sticky, {
+    /* 지금 자리에서 착지가 붙을 확률. 주스가 바닥이거나 그립 없는 자리면 0 */
+    _v3PStick(st) {
+      const m = ST.Materials.materialAt(st.map, st.x, st.y);
+      if (!m || st.juice <= V2.JUICE_FAIL) return 0;
+      // 분모는 퍼펙트 던지기의 주스(고정값)다. 자기 최대치로 나누면 던지기 품질이 약분돼
+      // 대충 던져도 똑같이 붙는다 — 실력이 여기서 이어진다
+      const jr = Math.max(0, Math.min(1, (st.juice - V2.JUICE_FAIL) / (V2.JUICE0 + V2.JUICE_Q - V2.JUICE_FAIL)));
+      return (V3.P_MIN + (V3.P_MAX - V3.P_MIN) * Math.pow(jr, V3.P_POW)) * Math.sqrt(Math.min(1, m.grip));
+    },
+
+    /* 후보 패드를 벽에 붙인다. slap = 닿는 속도(m/s) — 세게 닿을수록 단단하다. 붙은 수를 돌려준다 */
+    _v3Stick(st, cand, slap) {
+      const slapF = 0.8 + 0.4 * Math.min(1, slap / 1.5);
+      let n = 0;
+      for (const p of cand) {
+        if (p.stuck) continue;
+        const w = pointWorld(st, p.def);
+        const m = ST.Materials.materialAt(st.map, w.x, w.y);
+        if (!m) continue;
+        if (n > 0 && Math.random() > 0.8) continue;   // 전부 붙지는 않는다
+        let hp = st.juice * V2.RESTICK_HP * m.grip * (0.78 + Math.random() * 0.5) * slapF;
+        if (st.juice < V2.JUICE_WEAK) hp *= 0.45;
+        p.stuck = true;
+        p.hp = Math.min(1.2, hp);
+        p.hp0 = Math.max(0.001, p.hp);
+        p.rj = V3.NOISE ? v3Rj(st.q) : 0.86 + Math.random() * 0.28;
+        st.contacts.add(p.id);
+        n++;
+      }
+      return n;
+    },
+
+    /* 착지 후보: 지금 몸 아래쪽을 향한 빈 패드. 없으면 가장 아래 둘 */
+    _v3LowPads(st) {
+      const free = st.pads.filter((p) => !p.stuck);
+      const low = free.filter((p) => rotPt(p.def, st.angle).y > 0.2);
+      if (low.length) return low;
+      return free.sort((a, b) => rotPt(b.def, st.angle).y - rotPt(a.def, st.angle).y).slice(0, 2);
+    },
+
+    _v3Landed(st, ev) {
+      st.roll = null; st.swing = null; st.tumble = null;
+      st.phase = 'hold';
+      st.phaseT = 0;
+      st.wob = 0.85;
+      st.squash = 0.7;
+      st.mood = st.juice / st.juiceMax > 0.45 ? 'happy' : 'worry';
+      ev.push('land');
+      if (st.y < ST.Physics.TUNE.WALL_BOTTOM + TOY_R * 0.4) { st.end = 'ride'; this._startPeel(st, ev, 0.07); }
+    },
+
+    _v3Release(st, pad, ev) {
+      if (!pad.stuck) return;
+      pad.stuck = false;
+      pad.hp = 0;
+      st.contacts.delete(pad.id);
+      const w = pointWorld(st, pad.def);
+      ev.push({ type: 'pop', x: w.x, y: w.y });
+    },
+
+    /* 아래 지지 여럿이 버티다 한계: 가장 약한 쪽이 떨어지고, 거기서 가장 먼 패드가 축으로 남는다 */
+    _v3TopplePivot(st, ev, left) {
+      const weak = left.reduce((a, p) => (p.hp / p.hp0 < a.hp / a.hp0 ? p : a));
+      const wx = pointWorld(st, weak.def).x;
+      const rest = left.filter((p) => p !== weak);
+      const pivot = rest.reduce((a, p) =>
+        (Math.abs(pointWorld(st, p.def).x - wx) > Math.abs(pointWorld(st, a.def).x - wx) ? p : a));
+      left.forEach((p) => { if (p !== pivot) this._v3Release(st, p, ev); });
+      st.wob = Math.min(1, st.wob + 0.45);
+      this._v3StartPivot(st, ev, pivot);
+    },
+
+    _v3StartPivot(st, ev, pad) {
+      const pw = pointWorld(st, pad.def);
+      const side = st.x - pw.x;   // 무게중심이 축의 어느 쪽인가
+      const dir = Math.abs(side) > 0.012 ? Math.sign(side) : (Math.random() < 0.5 ? 1 : -1);
+      st.roll = {
+        v3: true, pivot: pw, pivotIds: [pad.id],
+        w: dir * (0.4 + Math.random() * 0.8), turned: 0, dir,
+        step: st.shape.rollStep || Math.PI, side0: Math.sign(side) || dir,
+      };
+      st.lastRollDir = dir;
+      st.phase = 'roll';
+      st.phaseT = 0;
+      ev.push('roll');
+    },
+
+    _v3Pivot(st, dt, ev) {
+      const R = st.roll;
+      const r = pendStep(st, R, dt, V3.PIV_DAMP);
+      const below = Math.cos(r.th) < -0.35;
+      // 규정 스텝을 돌았거나, 그 전에 축 바로 아래를 지나면 착지 (아래를 지나 반대편으로 올라가지 않는다)
+      const crossed = below && Math.sign(Math.sin(r.th)) === -R.side0;
+      if (!((below && R.turned >= R.step) || crossed || R.turned >= V2.ROLL_MAXPHI)) return;
+
+      const slap = Math.abs(R.w) * r.L;
+      ev.push('slip');
+      st.juice -= V3.COST * (0.6 + 0.8 * Math.random()) * (1 + 0.5 * Math.min(1, slap / 1.5));
+      const pad = st.pads.find((p) => p.id === R.pivotIds[0]);
+      const ok = !V3.CHAIN ? st.juice > V2.JUICE_FAIL : Math.random() < this._v3PStick(st);
+      if (ok && this._v3Stick(st, this._v3LowPads(st), slap)) {
+        this._v3Landed(st, ev);
+        return;
+      }
+      if (!V3.CHAIN) {   // v2 와 같은 결말: 못 붙으면 낙하
+        this._v3Release(st, pad, ev);
+        st.roll = null;
+        st.end = 'miss';
+        ev.push('fall');
+        st.fallKick = { vx: st.driftX * 25, vy: -0.15, rotV: R.w * 0.7 };
+        return;
+      }
+      // 못 붙었다. 축이 아직 버티면 그대로 매달려 흔들리고, 아니면 벽을 타고 구른다
+      if (V3.SWING && pad.stuck && pad.hp > 0) {
+        this._v3StartSwing(st, ev, pad, R);
+      } else {
+        this._v3Release(st, pad, ev);
+        this._v3StartTumble(st, ev, R.w * r.L * Math.cos(r.th), -R.w * r.L * Math.sin(r.th), R.w);
+      }
+    },
+
+    /* 위 한 점에 매달림. from = 방금까지의 옆돌기(그 흔들림을 잇는다), 없으면 제자리에서 툭 */
+    _v3StartSwing(st, ev, pad, from) {
+      st.swing = {
+        pivot: from ? from.pivot : pointWorld(st, pad.def), id: pad.id,
+        w: from ? from.w : (Math.random() < 0.5 ? -1 : 1) * (V3.SW_KICK_MIN + Math.random() * V3.SW_KICK_VAR),
+        turned: 0, t: 0, last: 0,
+      };
+      st.roll = null;
+      st.phase = 'swing';
+      st.phaseT = 0;
+      st.mood = 'worry';
+      ev.push('swing');
+    },
+
+    _v3Swing(st, dt, ev) {
+      const S = st.swing;
+      const pad = st.pads.find((p) => p.id === S.id);
+      S.t += dt;
+      const prevW = S.w;
+      const r = pendStep(st, S, dt, V3.SW_DAMP);
+      const m = ST.Materials.materialAt(st.map, S.pivot.x, S.pivot.y);
+      pad.hp = m ? pad.hp - m.decay * st.shape.decayMod * V2.PADK * V3.SW_STRESS * (pad.rj || 1) * dt : 0;
+
+      // 흔들림의 끝(속도가 뒤집히는 순간)에서 빈 팔이 벽을 짚어 본다. 거의 멈춘 흔들림은 짚지 못한다
+      if (prevW * S.w < 0 && S.t - S.last > 0.12 && Math.abs(Math.sin(r.th)) > 0.12) {
+        S.last = S.t;
+        st.juice -= V3.COST * V3.COST_CATCH * (0.6 + 0.8 * Math.random());
+        if (Math.random() < this._v3PStick(st) * V3.CATCH) {
+          // 축에서 먼 팔부터 둘까지
+          const far = st.pads.filter((p) => !p.stuck).sort((a, b) => {
+            const wa = pointWorld(st, a.def), wb = pointWorld(st, b.def);
+            return Math.hypot(wb.x - S.pivot.x, wb.y - S.pivot.y) - Math.hypot(wa.x - S.pivot.x, wa.y - S.pivot.y);
+          }).slice(0, 2);
+          if (this._v3Stick(st, far, 0.4)) { this._v3Landed(st, ev); return; }
+        }
+      }
+      if (pad.hp <= 0) {
+        this._v3Release(st, pad, ev);
+        if (this._v3PStick(st) <= 0) {
+          // 기운이 다했다: 구르지도 못하고 그 자리에서 뚝 떨어진다
+          st.swing = null;
+          st.end = 'hang';
+          ev.push('fall');
+          st.fallKick = { vx: S.w * r.L * Math.cos(r.th), vy: -0.1, rotV: S.w * 0.8 };
+          return;
+        }
+        this._v3StartTumble(st, ev, S.w * r.L * Math.cos(r.th), -S.w * r.L * Math.sin(r.th), S.w);
+      }
+    },
+
+    /* 벽에서 떨어져 벽을 타고 구른다. 반 스텝 돌 때마다 다시 붙어 본다 */
+    _v3StartTumble(st, ev, vx, vy, w) {
+      st.pads.forEach((p) => { p.stuck = false; p.hp = 0; });
+      st.contacts.clear();
+      const sgn = Math.sign(w) || (Math.random() < 0.5 ? -1 : 1);
+      st.tumble = { vx, vy: Math.min(0, vy), w: sgn * Math.max(4, Math.abs(w)), n: 0, rot: 0, t: 0 };
+      st.roll = null; st.swing = null;
+      st.phase = 'tumble';
+      st.phaseT = 0;
+      st.mood = 'worry';
+      ev.push('slip');
+    },
+
+    _v3Tumble(st, dt, ev) {
+      const U = st.tumble;
+      const T = ST.Physics.TUNE;
+      U.t += dt;
+      U.vy = Math.max(-V3.T_VMAX, U.vy - V3.T_G * dt);
+      U.vx *= Math.exp(-2.5 * dt);
+      st.x += U.vx * dt;
+      st.y += U.vy * dt;
+      const d = U.w * dt;
+      st.angle += d;
+      U.rot += Math.abs(d);
+      // 결말: 한 번 놓치고 떨어지면 miss, 벽을 타고 여러 번 구르다 떨어지면 cascade
+      const fall = (kind) => {
+        st.tumble = null;
+        st.end = kind || (U.n >= 2 ? 'cascade' : 'miss');
+        ev.push('fall');
+        st.fallKick = { vx: U.vx, vy: Math.max(-0.4, U.vy * 0.2), rotV: U.w * 0.7 };
+      };
+      if (st.y < T.WALL_BOTTOM + TOY_R * 0.4) { fall('cascade'); return; }
+      if (Math.abs(st.x) > T.WALL_W / 2 + TOY_R) { fall('edge'); return; }
+      if (U.rot < Math.max(0.6, (st.shape.rollStep || Math.PI) * 0.5) || U.t < 0.1) return;
+      U.rot = 0;
+      st.juice -= V3.COST * V3.COST_FAIL * (0.6 + 0.8 * Math.random());
+      const p = this._v3PStick(st) * Math.pow(V3.CHAIN_DECAY, U.n + 1);
+      if (Math.random() < p && this._v3Stick(st, this._v3LowPads(st), Math.abs(U.vy))) {
+        this._v3Landed(st, ev);
+        return;
+      }
+      U.n++;
+      const jr = Math.max(0, Math.min(1, (st.juice - V2.JUICE_FAIL) / (V2.JUICE0 + V2.JUICE_Q - V2.JUICE_FAIL)));
+      if (U.n >= V3.CHAIN_MAX || st.juice <= V2.JUICE_FAIL || Math.random() < V3.OFF_MIN + V3.OFF_VAR * (1 - jr)) fall();
+    },
+
+    /* 버티는 동안의 잔움직임: 패드 하나가 잠깐 떨어졌다 붙는다. 그립은 깎이기만 한다 (절대 늘지 않는다).
+     * 스탠스(위/아래 지지)를 바꾸지 않는 패드만 고른다 */
+    _v3Micro(st, dt, ev, stuck) {
+      if (stuck.length < 3 || Math.random() >= dt * V3.MICRO_RATE * (1.5 - (st.q || 0.5))) return;
+      const p = stuck[Math.floor(Math.random() * stuck.length)];
+      const up = (q) => pointWorld(st, q.def).y > st.y;
+      if (stuck.filter((q) => up(q) === up(p)).length < 2) return;
+      p.hp *= 0.7 + Math.random() * 0.25;
+      p.rj = V3.NOISE ? v3Rj(st.q) : p.rj;
+      p.flick = 0.16;
+      st.juice -= 0.01;
+      st.wob = Math.min(1, st.wob + 0.35);
+      const w = pointWorld(st, p.def);
+      ev.push({ type: 'pop', x: w.x, y: w.y });
+    },
+  });
 
   ST.Sticky = Sticky;
 })();
