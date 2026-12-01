@@ -86,11 +86,11 @@ const stick = (o) => Object.assign({ stuck: true, holdTime: 1, curve: false, per
 {
   const ST = boot();
   const R = (o) => Object.assign({ mode: 'practice', mapId: 'room', players: 1, throws: 5, spots: 0 }, o);
-  check('연습 스팟 2개는 부족', same(ST.Achievements.recordRound(R({ spots: 2 })), []));
+  check('연습 스팟 3개는 부족', same(ST.Achievements.recordRound(R({ spots: 3 })), []));
   check('파티의 스팟은 세지 않는다', same(ST.Achievements.recordRound(R({ mode: 'party', players: 4, throws: 3, spots: 9 })), []));
   check('6구 이상 라운드의 스팟은 세지 않는다', same(ST.Achievements.recordRound(R({ throws: 6, spots: 5 })), []));
-  check('10구 라운드도 마찬가지', same(ST.Achievements.recordRound(R({ throws: 10, spots: 9 })), []) && ST.Score.stats().spotsBest === 2, ST.Score.stats().spotsBest);
-  check('연습 5구 스팟 3개 → 스팟 헌터', same(ST.Achievements.recordRound(R({ spots: 3 })), ['SPOT_R3']));
+  check('10구 라운드도 마찬가지', same(ST.Achievements.recordRound(R({ throws: 10, spots: 9 })), []) && ST.Score.stats().spotsBest === 3, ST.Score.stats().spotsBest);
+  check('연습 5구 스팟 4개 → 스팟 헌터', same(ST.Achievements.recordRound(R({ spots: 4 })), ['SPOT_R3']));
   check('7인 파티는 파티의 밤이 아니다', same(ST.Achievements.recordRound(R({ mode: 'party', players: 7, throws: 3 })), []));
   check('8인 파티 → 파티의 밤', same(ST.Achievements.recordRound(R({ mode: 'party', players: 8, throws: 3 })), ['PARTY_8']));
   check('같은 맵을 또 끝내도 1/4', ST.Achievements.list().find((a) => a.id === 'ALL_MAPS').value === 1);

@@ -72,7 +72,7 @@ window.ST = window.ST || {};
       'ach.HOLD_15.name': '요지부동', 'ach.HOLD_15.desc': '한 번에 20초 버티기',
       'ach.CURVE_15.name': '커브 마스터', 'ach.CURVE_15.desc': '커브볼로 15번 붙이기',
       'ach.PERFECT_15.name': '찰떡같이', 'ach.PERFECT_15.desc': '퍼펙트 15회',
-      'ach.SPOT_R3.name': '스팟 헌터', 'ach.SPOT_R3.desc': '연습 한 라운드(5구 이하)에 스팟 3개',
+      'ach.SPOT_R3.name': '스팟 헌터', 'ach.SPOT_R3.desc': '연습 한 라운드(5구 이하)에 스팟 4개',
       'ach.PARTY_8.name': '파티의 밤', 'ach.PARTY_8.desc': '8인 파티 완주',
       'ach.ALL_MAPS.name': '벽 정복', 'ach.ALL_MAPS.desc': '벽 4종에서 라운드 완주',
 
@@ -170,7 +170,7 @@ window.ST = window.ST || {};
       'ach.HOLD_15.name': 'Immovable', 'ach.HOLD_15.desc': 'Hang on for 20 seconds in one throw',
       'ach.CURVE_15.name': 'Curve Master', 'ach.CURVE_15.desc': 'Stick 15 curveballs',
       'ach.PERFECT_15.name': 'Sticks Like Glue', 'ach.PERFECT_15.desc': 'Land 15 perfect sticks',
-      'ach.SPOT_R3.name': 'Spot Hunter', 'ach.SPOT_R3.desc': 'Hit 3 spots in a practice round of 5 throws or fewer',
+      'ach.SPOT_R3.name': 'Spot Hunter', 'ach.SPOT_R3.desc': 'Hit 4 spots in a practice round of 5 throws or fewer',
       'ach.PARTY_8.name': 'Party Night', 'ach.PARTY_8.desc': 'Finish an 8-player party',
       'ach.ALL_MAPS.name': 'Wall Conqueror', 'ach.ALL_MAPS.desc': 'Finish a round on all 4 walls',
 

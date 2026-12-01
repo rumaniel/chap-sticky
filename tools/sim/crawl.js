@@ -202,6 +202,19 @@ if (SUM) {
     console.log((mapId + ' x ' + shapeId).padEnd(14) + ' throw p90' + R(pct(sc(a), 0.9)) + ' ->' + R(pct(sc(b), 0.9)) + '  max' + R(Math.max(...sc(a))) + ' ->' + R(Math.max(...sc(b)))
       + '   round p50' + R(pct(rounds(a), 0.5)) + ' ->' + R(pct(rounds(b), 0.5)) + '  p90' + R(pct(rounds(a), 0.9)) + ' ->' + R(pct(rounds(b), 0.9)) + '  max' + R(Math.max(...rounds(a))) + ' ->' + R(Math.max(...rounds(b))));
   }
+  // 스팟 헌터: 5구 라운드(못 붙인 던지기 포함)에 밟은 스팟 합이 문턱을 넘는 비율
+  console.log('\nspot rounds (5 throws incl. misses): share of rounds with >=3 / >=4 / >=5 spots,  v2 -> v3');
+  for (const shapeId of ['man', 'octo', 'star']) for (const mapId of ['chalk', 'room', 'fridge', 'glass']) {
+    const shape = ST.Shapes.get(shapeId), map = ST.Materials.get(mapId);
+    const share = (ver) => {
+      ST.Sticky.crawl = ver;
+      const r = [];
+      for (let i = 0; i + 5 <= N; i += 5) { let n = 0; for (let k = 0; k < 5; k++) { const o = one(shape, map, skills[0], i + k, dt); n += o ? o.spots : 0; } r.push(n); }
+      return [3, 4, 5].map((x) => pc(mean(r.map((n) => (n >= x ? 1 : 0)))));
+    };
+    const a = share('v2'), b = share('v3');
+    console.log((mapId + ' x ' + shapeId).padEnd(14) + ' >=3' + a[0] + ' ->' + b[0] + '   >=4' + a[1] + ' ->' + b[1] + '   >=5' + a[2] + ' ->' + b[2]);
+  }
   console.log('score ratio  mean ' + mean(rs).toFixed(3) + '   min ' + Math.min(...rs).toFixed(2) + '   max ' + Math.max(...rs).toFixed(2));
   process.exit(0);
 }

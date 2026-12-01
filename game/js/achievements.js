@@ -27,7 +27,8 @@ window.ST = window.ST || {};
     { id: 'HOLD_15', hidden: true, test: (s) => s.bestHold >= 20 },
     { id: 'CURVE_15', steps: 15, value: (s) => s.curves },
     { id: 'PERFECT_15', steps: 15, value: (s) => s.perfects },
-    { id: 'SPOT_R3', test: (s) => s.spotsBest >= 3 },
+    // id 는 SPOT_R3 지만 문턱은 4개다. 크롤 v3 에서 좌우 이동이 늘어 스팟을 더 밟게 됐다 (2026-12-01)
+    { id: 'SPOT_R3', test: (s) => s.spotsBest >= 4 },
     { id: 'PARTY_8', hidden: true, test: (s) => s.party8 },
     { id: 'ALL_MAPS', steps: 4, value: (s) => s.mapsDone.length },
   ];

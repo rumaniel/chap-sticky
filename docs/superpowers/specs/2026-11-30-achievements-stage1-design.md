@@ -53,7 +53,7 @@ stats: { sticks: 0, curves: 0, perfects: 0, bestHold: 0, spotsBest: 0,
 | `GLASS` / `OCTO` / `FRIDGE` / `STAR` | `earned >=` 그 맵·모형의 `unlock` | 일반 |
 | `HOLD_10` / `HOLD_15` | `bestHold >= 10` / `20` (2026-12-01 크롤 v3 에서 15 → 20, id 는 그대로) | 일반 / 히든 |
 | `CURVE_15` / `PERFECT_15` | `curves` / `perfects` `>= 15` | 증분 15 |
-| `SPOT_R3` | `spotsBest >= 3` (연습 모드, 5구 이하 라운드의 스팟 합) | 일반 |
+| `SPOT_R3` | `spotsBest >= 4` (연습 모드, 5구 이하 라운드의 스팟 합. 2026-12-01 크롤 v3 에서 3 → 4, id 는 그대로) | 일반 |
 | `PARTY_8` | 8인 파티 완주 | 히든 |
 | `ALL_MAPS` | `mapsDone.length >= 4` | 증분 4 |
 

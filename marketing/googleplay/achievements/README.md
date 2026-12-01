@@ -14,7 +14,7 @@
 | `ach_HOLD_15.png` | 요지부동 (히든, 20초) | 초시계 20 |
 | `ach_CURVE_15.png` | 커브 마스터 | 휘는 궤적 |
 | `ach_PERFECT_15.png` | 찰떡같이 | 과녁 한가운데 별 |
-| `ach_SPOT_R3.png` | 스팟 헌터 | 별 셋 |
+| `ach_SPOT_R3.png` | 스팟 헌터 (스팟 4개) | 별 넷 |
 | `ach_PARTY_8.png` | 파티의 밤 (히든) | 풍선 |
 | `ach_ALL_MAPS.png` | 벽 정복 | 벽 4종의 색 타일 |
 
