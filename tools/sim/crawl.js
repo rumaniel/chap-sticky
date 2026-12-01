@@ -192,6 +192,16 @@ if (SUM) {
       + '   v3 >=10s' + ge(b, 10) + ' >=15s' + ge(b, 15) + ' >=18s' + ge(b, 18) + ' >=20s' + ge(b, 20) + ' >=22s' + ge(b, 22) + '   max' + f1(Math.max(...b.map((l) => l.hold)))
       + '   (v2 >=10s' + ge(a, 10) + ' >=15s' + ge(a, 15) + ')');
   }
+  // 기록의 꼬리: 던지기 한 번의 점수와 5구 라운드 총점(붙은 던지기를 다섯씩 묶은 근사)의 상위값
+  console.log('\nrecords (v2 -> v3): per-throw score p90 / max,  5-throw round total p50 / p90 / max');
+  for (const [shapeId, mapId] of [['man', 'room'], ['man', 'chalk'], ['octo', 'chalk'], ['star', 'fridge']]) {
+    const a = run('v2', shapeId, mapId, skills[0], N, dt), b = run('v3', shapeId, mapId, skills[0], N, dt);
+    const rounds = (Ls) => { const r = []; for (let i = 0; i + 5 <= Ls.length; i += 5) r.push(Ls.slice(i, i + 5).reduce((x, l) => x + l.score, 0)); return r; };
+    const sc = (Ls) => Ls.map((l) => l.score);
+    const R = (x) => String(Math.round(x)).padStart(5);
+    console.log((mapId + ' x ' + shapeId).padEnd(14) + ' throw p90' + R(pct(sc(a), 0.9)) + ' ->' + R(pct(sc(b), 0.9)) + '  max' + R(Math.max(...sc(a))) + ' ->' + R(Math.max(...sc(b)))
+      + '   round p50' + R(pct(rounds(a), 0.5)) + ' ->' + R(pct(rounds(b), 0.5)) + '  p90' + R(pct(rounds(a), 0.9)) + ' ->' + R(pct(rounds(b), 0.9)) + '  max' + R(Math.max(...rounds(a))) + ' ->' + R(Math.max(...rounds(b))));
+  }
   console.log('score ratio  mean ' + mean(rs).toFixed(3) + '   min ' + Math.min(...rs).toFixed(2) + '   max ' + Math.max(...rs).toFixed(2));
   process.exit(0);
 }

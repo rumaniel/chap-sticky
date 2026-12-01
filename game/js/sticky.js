@@ -134,7 +134,7 @@ window.ST = window.ST || {};
     T_G: 6.5, T_VMAX: 2.2,                        // 벽을 타고 구를 때의 가속 / 종단 속도 (m/s)
     RJ_SIG: 0.34,                                 // 패드 수명 로그정규 σ. 품질과 무관하게 둔다 —
                                                   // 나쁜 던지기의 σ 를 키웠더니 오래 사는 패드가 생겨 오히려 더 버텼다
-    PACE: 1.9,                                    // 패드가 닳는 속도 배율 (v2 대비)
+    PACE: 1.8,                                    // 패드가 닳는 속도 배율 (v2 대비)
     PACE_Q: 0.5,                                  // 잘 던질수록 한 자세로 오래 버틴다: 배율 × (1 + PACE_Q×(0.7 − 품질))
     MICRO_RATE: 0.16,                             // 잔움직임 빈도 (/s)
   };
@@ -373,6 +373,7 @@ window.ST = window.ST || {};
       st.sqV *= Math.exp(-dt * 6);
       st.squash += st.sqV * dt;
       st.gh = Math.max(0, st.juice / st.juiceMax);
+      if (CRAWL === 'v3') for (const p of st.pads) if (p.flick > 0) p.flick -= dt;
 
       if (st.phase === 'peel') {
         this._updatePeel(st, dt, ev);
@@ -930,7 +931,6 @@ window.ST = window.ST || {};
     /* 버티는 동안의 잔움직임: 패드 하나가 잠깐 떨어졌다 붙는다. 그립은 깎이기만 한다 (절대 늘지 않는다).
      * 스탠스(위/아래 지지)를 바꾸지 않는 패드만 고른다 */
     _v3Micro(st, dt, ev, stuck) {
-      for (const p of st.pads) if (p.flick > 0) p.flick -= dt;
       if (stuck.length < 3 || Math.random() >= dt * V3.MICRO_RATE * (1.5 - (st.q || 0.5))) return;
       const p = stuck[Math.floor(Math.random() * stuck.length)];
       const up = (q) => pointWorld(st, q.def).y > st.y;
