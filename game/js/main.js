@@ -6,9 +6,9 @@ window.ST = window.ST || {};
   const ctx = canvas.getContext('2d');
   ST.canvas = canvas;
   ST.ctx = ctx;
-  ST.view = { w: 480, h: 800, cx: 240, scale: 1 };
+  ST.view = { w: 480, h: 800, cx: 240, scale: 1, ox: 0, oy: 0 };
 
-  // ---------------- 뷰포트 (레터박스 contain) ----------------
+  // ---------------- 뷰포트 (화면 전체, 480×800 은 가운데 — view.js) ----------------
   const wrap = document.getElementById('wrap');
   function resize() {
     // #wrap 은 safe-area-inset 만큼 물러나 있다. 그 실측 박스를 기준으로 잡으면
@@ -21,25 +21,33 @@ window.ST = window.ST || {};
     const vh = box && box.height > 0
       ? Math.round(box.height)
       : (vv ? Math.round(vv.height) : window.innerHeight);
-    const scale = Math.min(vw / ST.view.w, vh / ST.view.h);
-    const cw = Math.round(ST.view.w * scale), chh = Math.round(ST.view.h * scale);
+    if (ST.view.locked) return; // 캡처 도구가 캔버스를 직접 잡고 있다 (tools/capture)
+    if (!(vw > 0 && vh > 0)) return; // 아직 안 보이는 iframe/pane — 0 으로 나누면 여백이 무한대가 된다
+    // 배율은 480×800 이 다 들어가는 값 그대로, 캔버스는 화면 전체. 남는 쪽으로 방이 더 보인다
+    const fit = ST.View.fit(vw, vh);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.style.width = cw + 'px';
-    canvas.style.height = chh + 'px';
-    canvas.width = Math.round(cw * dpr);
-    canvas.height = Math.round(chh * dpr);
-    ST.view.scale = scale * dpr;
+    canvas.style.width = vw + 'px';
+    canvas.style.height = vh + 'px';
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    const changed = fit.ox !== ST.view.ox || fit.oy !== ST.view.oy;
+    ST.view.scale = fit.s * dpr;
+    ST.view.ox = fit.ox;
+    ST.view.oy = fit.oy;
+    // 보이는 영역이 달라졌으면 방 캐시를 다음 프레임에 다시 굽는다 (드래그 리사이즈 중 한 프레임에 한 번)
+    if (changed && ST.Game) ST.Game.sceneDirty = true;
+    const padX = Math.round(fit.ox * fit.s), padY = Math.round(fit.oy * fit.s);
     const ov = document.getElementById('overlay');
-    ov.style.width = cw + 'px';
-    ov.style.height = chh + 'px';
-    ov.classList.toggle('compact', chh < 700); // index.html 의 #overlay.compact 규칙
-    // FAB 버튼(사운드/언어)을 캔버스 좌하단에 정렬 — 우하단은 itch 임베드 전체화면 버튼과 겹침
-    const left = Math.round((vw - cw) / 2), top = Math.round((vh - chh) / 2);
+    ov.style.setProperty('--padx', padX + 'px');
+    ov.style.setProperty('--pady', padY + 'px');
+    ov.classList.toggle('compact', ST.view.h * fit.s < 700); // index.html 의 #overlay.compact 규칙
+    // FAB 버튼(사운드/언어)을 480×800 영역의 좌하단에 정렬 — 우하단은 itch 임베드 전체화면 버튼과 겹침
+    const bottom = Math.round((fit.oy + ST.view.h) * fit.s);
     const snd = document.getElementById('sndToggle');
     const lng = document.getElementById('langToggle');
     // 가로 배치 — 세로 스택은 위 버튼이 파워 게이지 하단(가상 y~700)을 침범
-    if (snd) { snd.style.left = (left + 10) + 'px'; snd.style.top = (top + chh - 54) + 'px'; }
-    if (lng) { lng.style.left = (left + 64) + 'px'; lng.style.top = (top + chh - 54) + 'px'; }
+    if (snd) { snd.style.left = (padX + 10) + 'px'; snd.style.top = (bottom - 54) + 'px'; }
+    if (lng) { lng.style.left = (padX + 64) + 'px'; lng.style.top = (bottom - 54) + 'px'; }
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 100));
@@ -274,6 +282,7 @@ window.ST = window.ST || {};
       c.stroke();
       c.setLineDash([]);
       this.sceneCache = cv;
+      this.sceneDirty = false;
     },
 
     /* 보너스 스팟 아이콘 — 무테 벡터 (캐릭터와 동일한 소프트 스타일). 칠판 텍스트는 분필 낙서 유지 */
@@ -723,7 +732,9 @@ window.ST = window.ST || {};
       const T = ST.Physics.TUNE;
       const v = ST.view;
       ctx.save();
-      ctx.setTransform(v.scale, 0, 0, v.scale, 0, 0);
+      if (this.sceneDirty && this.map) this.buildSceneCache();
+      // 480×800 은 화면 가운데. 바깥(ox·oy)은 방이 더 보이는 곳이다
+      ctx.setTransform(v.scale, 0, 0, v.scale, v.ox * v.scale, v.oy * v.scale);
       ctx.translate(ST.FX.shakeX, ST.FX.shakeY);
 
       const A = ST.Art;
@@ -754,7 +765,7 @@ window.ST = window.ST || {};
         }
       } else {
         ctx.fillStyle = A.C.ink;
-        ctx.fillRect(-20, -20, v.w + 40, v.h + 40);
+        ctx.fillRect(-v.ox - 20, -v.oy - 20, v.w + v.ox * 2 + 40, v.h + v.oy * 2 + 40);
       }
 
       // ---- 파티 동시 시뮬: 전원 찐득이 ----

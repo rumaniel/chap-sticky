@@ -62,11 +62,7 @@ window.ST = window.ST || {};
     },
 
     _toVirtual(e) {
-      const r = ST.canvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - r.left) / r.width) * ST.view.w,
-        y: ((e.clientY - r.top) / r.height) * ST.view.h,
-      };
+      return ST.View.toVirtual(e.clientX, e.clientY, ST.canvas.getBoundingClientRect(), ST.view);
     },
 
     _centroid(now) {
